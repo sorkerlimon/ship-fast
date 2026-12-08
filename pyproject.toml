@@ -4,6 +4,9 @@
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Ensure the repo root is on sys.path so `import app` works in CI
+# (pytest's importlib mode does not always add cwd automatically).
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]

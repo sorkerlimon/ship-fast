@@ -50,6 +50,8 @@ jobs:
         run: ruff check app tests
 
       - name: Unit tests + coverage
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           pytest tests/ \
             --cov=app \
