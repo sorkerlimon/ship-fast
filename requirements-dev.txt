@@ -3,3 +3,4 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 httpx==0.29.0            # required by fastapi.testclient.TestClient
+ruff==0.17.6             # PR lint gate (Step 2.1)

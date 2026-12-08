@@ -8,7 +8,6 @@ Guards the two contracts:
 from __future__ import annotations
 
 import pytest
-
 from app.config import load_settings
 
 
@@ -51,6 +50,8 @@ def test_invalid_log_level_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_settings_are_frozen() -> None:
     """Immutability prevents accidental runtime config drift."""
+    from dataclasses import FrozenInstanceError
+
     settings = load_settings()
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         settings.port = 1234  # type: ignore[misc]

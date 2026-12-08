@@ -44,12 +44,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 
 ## Step 2 — CI/CD (GitHub Actions)
 ### 2.1 PR workflow (`.github/workflows/ci-pr.yml`)
-- [ ] Code linting
-- [ ] Unit tests + coverage report
-- [ ] hadolint (Dockerfile)
-- [ ] shellcheck (shell scripts)
-- [ ] Docker image build + Trivy scan
-- [ ] Pipeline FAILS on CRITICAL vulnerabilities
+- [x] Code linting — ruff (`ruff check app tests`) in CI
+- [x] Unit tests + coverage report — pytest-cov + XML artifact; `fail_under=85`
+- [x] hadolint (Dockerfile) — `hadolint-action@v3.5.0`, failure-threshold=warning
+- [x] shellcheck (shell scripts) — `scripts/smoke-health.sh` + action-shellcheck
+- [x] Docker image build + Trivy scan — buildx load + `trivy-action@0.28.0`
+- [x] Pipeline FAILS on CRITICAL vulnerabilities — `severity: CRITICAL`, `exit-code: "1"`
 ### 2.2 Main workflow (`.github/workflows/ci-deploy.yml`)
 - [ ] Multi-arch build: linux/amd64 + linux/arm64
 - [ ] Layer caching (buildx cache / GHA cache)
@@ -174,3 +174,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 1.2 tests complete: 23 pytest tests, 99.1% coverage, 85% CI gate in pyproject.toml (`feat/app` branch) |
 | Dec 9 | Step 1.3 Dockerfile complete: multi-stage distroless, digest-pinned, non-root, HEALTHCHECK, OCI labels, .dockerignore; image **106 MB**; SIGTERM proven via `docker stop` |
 | Dec 9 | Step 1.4 docker-compose.yml complete: port 8080, healthcheck, restart unless-stopped, CPU/mem limits; endpoints verified via `docker compose up` |
+| Dec 9 | Step 2.1 PR CI workflow: ruff + pytest/coverage + hadolint + shellcheck + Trivy fail-on-CRITICAL |

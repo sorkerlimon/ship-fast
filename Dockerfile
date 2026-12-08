@@ -27,7 +27,8 @@ WORKDIR /build
 # Install into an isolated prefix so we can copy only site-packages into the
 # distroless stage (no pip, no compilers, no shell in the final image).
 COPY requirements.txt .
-RUN python -m pip install --upgrade pip \
+# Pin pip itself (hadolint DL3013) — versions verified 2026-12-09.
+RUN python -m pip install --upgrade pip==26.3 \
  && python -m pip install --prefix=/install -r requirements.txt
 
 COPY app/ ./app/
