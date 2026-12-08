@@ -22,19 +22,19 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] `GET /metrics` Prometheus format: request count, error count, latency histogram — verified (app_requests_total, app_errors_total, app_request_duration_seconds, in-progress gauge)
 - [x] Config from env vars: `PORT`, `LOG_LEVEL`, `ENVIRONMENT` — verified with PORT=9090/ENVIRONMENT=staging
 - [x] Structured JSON logs to stdout — verified (one JSON object per line, request logs carry method/path/status/duration_ms)
-- [~] Graceful shutdown on SIGTERM — code complete (`app/__main__.py` signal handler → uvicorn drain → lifespan shutdown log); POSIX signal delivery can't be exercised on Windows dev host, final verification in Docker/Linux at Step 1.3
+- [x] Graceful shutdown on SIGTERM — verified in Docker: `docker stop` → log order `signal received (SIGTERM)` → uvicorn drain → `graceful shutdown complete`, exit code 0
 ### 1.2 Tests — PDF item 3
 - [x] Unit tests for all 3 endpoints (pytest) — 23 tests, all passing
 - [x] Coverage configured (target ≥ 85%) — 99.1% actual; 85% gate enforced in `pyproject.toml` (CI fails below it)
 ### 1.3 Dockerfile — PDF item 4
-- [ ] Multi-stage build
-- [ ] Minimal final image (distroless preferred; Alpine acceptable)
-- [ ] Base image pinned to specific version/digest
-- [ ] Non-root user
-- [ ] HEALTHCHECK instruction
-- [ ] OCI labels
-- [ ] `.dockerignore`
-- [ ] Record final image size (for README)
+- [x] Multi-stage build — builder `python:3.11-slim-bookworm` → runtime distroless
+- [x] Minimal final image (distroless preferred; Alpine acceptable) — `gcr.io/distroless/python3-debian12:nonroot`, **106 MB**
+- [x] Base image pinned to specific version/digest — both stages digest-pinned (resolved 2026-12-09)
+- [x] Non-root user — `USER 65532:65532` (verified `os.getuid()==65532` at runtime)
+- [x] HEALTHCHECK instruction — exec-form Python probe of `/health` (no shell); container reports `healthy`
+- [x] OCI labels — title, description, version, revision, created, source, url, licenses, vendor
+- [x] `.dockerignore` — excludes .git, tests, secrets, docs, terraform/k8s/monitoring
+- [x] Record final image size (for README) — **106 MB** documented in README.md
 ### 1.4 docker-compose.yml — PDF item 5
 - [ ] App on port 8080
 - [ ] Health check defined
@@ -172,3 +172,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 8 | `TASKS.md` master tracker added on `docs/task-tracker` branch (1cc2ecb) |
 | Dec 9 | Step 1.1 FastAPI service complete: /, /health, /metrics + env config + JSON logs + SIGTERM handler — smoke-tested live (`feat/app` branch) |
 | Dec 9 | Step 1.2 tests complete: 23 pytest tests, 99.1% coverage, 85% CI gate in pyproject.toml (`feat/app` branch) |
+| Dec 9 | Step 1.3 Dockerfile complete: multi-stage distroless, digest-pinned, non-root, HEALTHCHECK, OCI labels, .dockerignore; image **106 MB**; SIGTERM proven via `docker stop` |

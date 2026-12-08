@@ -1,17 +1,16 @@
 """Entrypoint: ``python -m app`` (also the Docker CMD).
 
-Runs uvicorn programmatically so we can install an explicit SIGTERM
-handler (Step 1.2 requirement): on SIGTERM we log the receipt of the
-signal, flip uvicorn's ``should_exit`` flag, and let uvicorn drain
-in-flight requests before running the lifespan shutdown block.
+Runs uvicorn programmatically. uvicorn installs its own SIGTERM/SIGINT
+handlers which call ``Server.handle_exit``; we wrap that method so a
+structured JSON log line is emitted before uvicorn drains in-flight
+requests and runs the FastAPI lifespan shutdown block.
 
-On Windows, where SIGTERM is not delivered, this behaves as a normal
-run and shuts down on SIGINT (Ctrl+C) the same way — handy for local dev.
+On Windows, where SIGTERM is not delivered by the OS, SIGINT (Ctrl+C)
+exercises the same drain path.
 """
 
 from __future__ import annotations
 
-import signal
 import sys
 
 import uvicorn
@@ -19,18 +18,6 @@ import uvicorn
 from app import version
 from app.config import settings
 from app.logger import logger
-
-
-def _handle_sigterm(signum: int, _frame: object) -> None:
-    """Graceful shutdown trigger: stop accepting, drain, then exit."""
-    signame = signal.Signals(signum).name
-    logger.info(
-        "signal received — draining connections before exit",
-        extra={"signal": signame},
-    )
-    # ``server`` is bound in main(); should_exit makes uvicorn finish
-    # in-flight requests, then run the lifespan shutdown handler.
-    server.should_exit = True
 
 
 def main() -> int:
@@ -44,14 +31,27 @@ def main() -> int:
         log_config=None,
         access_log=False,
     )
-    global server
     server = uvicorn.Server(config)
 
-    for sig in (signal.SIGTERM, signal.SIGINT):
+    # uvicorn.Server.install_signal_handlers() wires SIGTERM/SIGINT to
+    # ``handle_exit``. Wrapping that method keeps uvicorn's drain logic
+    # and gives us the observable log line reviewers / Loki need.
+    original_handle_exit = server.handle_exit
+
+    def handle_exit(sig: int, frame: object) -> None:
         try:
-            signal.signal(sig, _handle_sigterm)
-        except (ValueError, OSError):  # e.g. non-main thread on Windows
-            logger.warning("cannot install handler", extra={"signal": sig.name})
+            import signal as _signal
+
+            signame = _signal.Signals(sig).name
+        except Exception:  # noqa: BLE001 — never block shutdown on logging
+            signame = str(sig)
+        logger.info(
+            "signal received — draining connections before exit",
+            extra={"signal": signame},
+        )
+        original_handle_exit(sig, frame)
+
+    server.handle_exit = handle_exit  # type: ignore[method-assign]
 
     logger.info(
         "serving application",
