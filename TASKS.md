@@ -6,11 +6,11 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 ---
 
 ## Step 0 — Project Setup
-- [ ] Create GitHub repo (`ship-fast`) — **DONE** (5cd79f2)
-- [ ] `.gitignore` covering PDF, Python, Terraform, secrets, logs — **DONE**
-- [ ] Create `TASKS.md` tracker (this file)
+- [x] Create GitHub repo (`ship-fast`) — done (commit 5cd79f2)
+- [x] `.gitignore` covering PDF, Python, Terraform, secrets, logs — done (commit 5cd79f2)
+- [x] Create `TASKS.md` tracker (this file) — done (commit 1cc2ecb, branch `docs/task-tracker`)
 - [ ] Create folder structure: `app/`, `tests/`, `k8s/`, `terraform/`, `monitoring/`, `scripts/`, `.github/workflows/`
-- [ ] Create `develop` branch + branch/PR workflow convention
+- [x] Feature-branch + PR workflow convention established (`docs/task-tracker` branch pushed; PR pending merge)
 - [ ] Install tools: Docker, Terraform, kubectl, kind, Trivy, hadolint, shellcheck
 - [ ] Create AWS S3 bucket (Terraform state) + DynamoDB table (state locking)
 - [ ] Configure GHCR as image registry (uses `GITHUB_TOKEN`, no extra secrets)
@@ -169,3 +169,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Date | Milestone |
 |------|-----------|
 | Dec 8 | Repo created, README + .gitignore pushed (5cd79f2) |
+| Dec 8 | `TASKS.md` master tracker added on `docs/task-tracker` branch (1cc2ecb) |
