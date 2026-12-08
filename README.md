@@ -89,10 +89,10 @@ Configure under **Settings → Secrets and variables → Actions**.
 
 | Name | Type | Required | Purpose |
 |---|---|---|---|
-| `EC2_SSH_KEY` | **Secret** | for deploy | Private SSH key for the EC2 instance |
+| `EC2_SSH_KEY` | **Secret** | for deploy | Private SSH key (OpenSSH PEM) for the EC2 instance |
 | `EC2_HOST` | **Variable** | for deploy | Public IPv4 / DNS of the EC2 host |
-| `EC2_USER` | Variable | no (default `ec2-user`) | SSH user (`ec2-user` / `ubuntu`) |
-| `APP_PORT` | Variable | no (default `8080`) | Host port mapped to the container |
+| `EC2_USER` | **Variable** | for deploy | SSH user — set to **`ubuntu`** (this project’s AMI) |
+| `APP_PORT` | Variable | no (default `8080` in script) | Host port mapped to the container |
 | `APP_VERSION` | Variable | no (default `0.1.0`) | Semver image tag |
 
 If `EC2_HOST` is empty, the workflow still **builds and pushes** to GHCR, then skips deploy (with a clear log line).

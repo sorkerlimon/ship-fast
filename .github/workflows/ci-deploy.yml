@@ -96,16 +96,33 @@ jobs:
       - name: Checkout (deploy script)
         uses: actions/checkout@v4
 
+      - name: Require EC2_USER + EC2_SSH_KEY
+        env:
+          EC2_USER: ${{ vars.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "${EC2_USER}" ]; then
+            echo "Set repository variable EC2_USER (e.g. ubuntu)" >&2
+            exit 1
+          fi
+          if [ -z "${EC2_SSH_KEY}" ]; then
+            echo "Set repository secret EC2_SSH_KEY (OpenSSH PEM private key)" >&2
+            exit 1
+          fi
+
       - name: Prepare SSH key
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ vars.EC2_HOST }}
         run: |
           install -m 700 -d ~/.ssh
-          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          printf '%s\n' "${EC2_SSH_KEY}" > ~/.ssh/ec2.pem
           chmod 600 ~/.ssh/ec2.pem
-          ssh-keyscan -H "${{ vars.EC2_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -H "${EC2_HOST}" >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: Copy deploy script to EC2
         env:
-          EC2_USER: ${{ vars.EC2_USER || 'ec2-user' }}
+          EC2_USER: ${{ vars.EC2_USER }}
           EC2_HOST: ${{ vars.EC2_HOST }}
         run: |
           scp -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=accept-new \
@@ -116,15 +133,17 @@ jobs:
 
       - name: Deploy new image (auto-rollback on smoke failure)
         env:
-          EC2_USER: ${{ vars.EC2_USER || 'ec2-user' }}
+          EC2_USER: ${{ vars.EC2_USER }}
           EC2_HOST: ${{ vars.EC2_HOST }}
           IMAGE_REF: ${{ needs.build-and-push.outputs.image_sha }}
           APP_VERSION: ${{ env.APP_VERSION }}
+          APP_PORT: ${{ vars.APP_PORT }}
         run: |
+          APP_PORT="${APP_PORT:-8080}"
           ssh -i ~/.ssh/ec2.pem "${EC2_USER}@${EC2_HOST}" \
             "sudo IMAGE_REF='${IMAGE_REF}' \
                   APP_VERSION='${APP_VERSION}' \
-                  APP_PORT='${{ vars.APP_PORT || '8080' }}' \
+                  APP_PORT='${APP_PORT}' \
                   ENVIRONMENT='production' \
                   GHCR_USER='${{ github.actor }}' \
                   GHCR_TOKEN='${{ secrets.GITHUB_TOKEN }}' \
@@ -133,8 +152,9 @@ jobs:
       - name: External smoke test (from runner → EC2:8080)
         env:
           EC2_HOST: ${{ vars.EC2_HOST }}
-          APP_PORT: ${{ vars.APP_PORT || '8080' }}
+          APP_PORT: ${{ vars.APP_PORT }}
         run: |
+          APP_PORT="${APP_PORT:-8080}"
           chmod +x scripts/smoke-health.sh
           scripts/smoke-health.sh "http://${EC2_HOST}:${APP_PORT}"
 
