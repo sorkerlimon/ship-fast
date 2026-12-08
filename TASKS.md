@@ -1,0 +1,171 @@
+# ship-fast — Master Task Tracker
+
+Assessment deadline: 72 hours from task receipt. Check items off as they complete.
+Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
+
+---
+
+## Step 0 — Project Setup
+- [ ] Create GitHub repo (`ship-fast`) — **DONE** (5cd79f2)
+- [ ] `.gitignore` covering PDF, Python, Terraform, secrets, logs — **DONE**
+- [ ] Create `TASKS.md` tracker (this file)
+- [ ] Create folder structure: `app/`, `tests/`, `k8s/`, `terraform/`, `monitoring/`, `scripts/`, `.github/workflows/`
+- [ ] Create `develop` branch + branch/PR workflow convention
+- [ ] Install tools: Docker, Terraform, kubectl, kind, Trivy, hadolint, shellcheck
+- [ ] Create AWS S3 bucket (Terraform state) + DynamoDB table (state locking)
+- [ ] Configure GHCR as image registry (uses `GITHUB_TOKEN`, no extra secrets)
+
+## Step 1 — Application & Containerization
+### 1.1 Web service (FastAPI)
+- [ ] `GET /` returns `{"message": "Hello from DevOps Task!", "status": "running", "version": "<app version>"}`
+- [ ] `GET /health` liveness/readiness check
+- [ ] `GET /metrics` Prometheus format: request count, error count, latency histogram
+- [ ] Config from env vars: `PORT`, `LOG_LEVEL`, `ENVIRONMENT`
+- [ ] Structured JSON logs to stdout
+- [ ] Graceful shutdown on SIGTERM
+### 1.2 Tests
+- [ ] Unit tests for all 3 endpoints (pytest)
+- [ ] Coverage configured (target ≥ 85%)
+### 1.3 Dockerfile
+- [ ] Multi-stage build
+- [ ] Minimal final image (distroless preferred; Alpine acceptable)
+- [ ] Base image pinned to specific version/digest
+- [ ] Non-root user
+- [ ] HEALTHCHECK instruction
+- [ ] OCI labels
+- [ ] `.dockerignore`
+- [ ] Record final image size (for README)
+### 1.4 docker-compose.yml
+- [ ] App on port 8080
+- [ ] Health check defined
+- [ ] Restart policy
+- [ ] Resource limits (memory + CPU)
+- [ ] Verify: `docker compose up` → all endpoints respond
+
+## Step 2 — CI/CD (GitHub Actions)
+### 2.1 PR workflow (`.github/workflows/ci-pr.yml`)
+- [ ] Code linting
+- [ ] Unit tests + coverage report
+- [ ] hadolint (Dockerfile)
+- [ ] shellcheck (shell scripts)
+- [ ] Docker image build + Trivy scan
+- [ ] Pipeline FAILS on CRITICAL vulnerabilities
+### 2.2 Main workflow (`.github/workflows/ci-deploy.yml`)
+- [ ] Multi-arch build: linux/amd64 + linux/arm64
+- [ ] Layer caching (buildx cache / GHA cache)
+- [ ] Tags: git commit SHA + semver (not latest alone)
+- [ ] Push to GHCR (OIDC/GITHUB_TOKEN, no hardcoded secrets)
+- [ ] Deploy to EC2 via SSM (or SSH)
+- [ ] Smoke test against `/health`
+- [ ] Auto-rollback to previous image tag on failure
+- [ ] Document required secrets & variables in README
+- [ ] Save evidence: successful workflow run log/screenshot
+
+## Step 3 — Infrastructure as Code (Terraform)
+- [ ] S3 remote backend + DynamoDB locking
+- [ ] Variables for staging AND production (tfvars per env)
+- [ ] EC2 instance in VPC (default VPC acceptable)
+- [ ] Security group: only required ports (SSH + app port)
+- [ ] IAM instance profile: minimum permissions (ECR pull / CloudWatch Logs write), no static keys
+- [ ] user-data/bootstrap: install Docker, run app container
+- [ ] Container logs → CloudWatch Logs with retention period (e.g. 30d)
+- [ ] Evidence: clean `terraform plan` output (screenshot/log)
+- [ ] Evidence: successful `terraform apply` (screenshot/log)
+- [ ] `terraform destroy` after testing
+- [ ] Documented proof of destroy
+
+## Step 4 — Kubernetes (kind cluster)
+### 4.1 Manifests (`k8s/`)
+- [ ] Deployment: 2+ replicas, RollingUpdate strategy
+- [ ] Liveness + readiness probes → `/health`
+- [ ] CPU/memory requests + limits
+- [ ] Service
+- [ ] Ingress OR documented port-forward alternative
+- [ ] ConfigMap for configuration
+- [ ] Secret for sensitive values (no plaintext secrets; document approach)
+- [ ] securityContext: non-root + read-only root filesystem
+- [ ] HorizontalPodAutoscaler on CPU
+### 4.2 Demos + docs
+- [ ] Zero-downtime rolling update demo → commands + output in README
+- [ ] `kubectl rollout undo` rollback demo → commands + output in README
+- [ ] EKS production notes: ingress controller, secrets mgmt, node autoscaling, IRSA
+
+## Step 5 — Observability Stack
+### 5.1 Stack (docker-compose.monitoring.yml)
+- [ ] Prometheus: scrapes app `/metrics`, Node Exporter, cAdvisor
+- [ ] Prometheus explicit retention period
+- [ ] Loki with explicit retention period
+- [ ] Grafana Alloy: Docker service discovery → collects all container logs → Loki
+- [ ] Parse app JSON logs (level as label; keep cardinality low, explain choices)
+- [ ] Node Exporter
+- [ ] cAdvisor
+- [ ] Grafana: all 6 images pinned to specific versions
+### 5.2 Hygiene & security
+- [ ] Grafana admin credentials from env vars/secret (not hardcoded)
+- [ ] Only Grafana exposed to host; rest on internal Docker network
+- [ ] Document host mounts/privileges for cAdvisor + Node Exporter
+### 5.3 Grafana provisioned as code
+- [ ] Data sources provisioned from files (Prometheus + Loki)
+- [ ] Dashboard 1 — Application: request rate, error rate, p50/p95/p99 latency
+- [ ] Dashboard 2 — Host: CPU, memory, disk, network (Node Exporter)
+- [ ] Dashboard 3 — Containers: per-container CPU/mem vs configured limit (cAdvisor)
+- [ ] At least 1 dashboard: Loki logs panel next to related metrics
+- [ ] All dashboards exported as JSON in repo
+### 5.4 Alerting
+- [ ] Alert 1: app instance down
+- [ ] Alert 2: high error rate
+- [ ] Alert 3: host disk usage > 80%
+- [ ] Alert 4: container memory near limit
+- [ ] Justify each threshold + `for:` duration
+### 5.5 Evidence
+- [ ] Screenshot: Application dashboard
+- [ ] Screenshot: Host dashboard
+- [ ] Screenshot: Containers dashboard
+- [ ] Error-spike walkthrough: "how to find the cause" narrative
+
+## Step 6 — Linux Health Script (`scripts/system_health.sh`)
+- [ ] Collect: CPU, memory, disk (all mounts), load average, top 5 procs by memory
+- [ ] Timestamped append to `health_log.txt`
+- [ ] `--json` output option
+- [ ] Configurable thresholds: `--disk 80 --cpu 90 --mem 85` (sensible defaults)
+- [ ] `[WARNING]` messages when threshold exceeded
+- [ ] Exit codes: 0 healthy, 1 warning, 2 critical
+- [ ] Basic log rotation
+- [ ] `set -euo pipefail`
+- [ ] shellcheck: zero warnings
+- [ ] `--help` option
+- [ ] Cron entry or systemd service+timer (every 5 min)
+
+## Step 7 — README.md (write as you go!)
+- [ ] Prerequisites + step-by-step local run (docker compose up, Grafana access)
+- [ ] Instructions: tests, health script, Terraform, Kubernetes
+- [ ] Architecture diagram: Commit → CI → Registry → EC2; K8s flow; observability flow
+- [ ] Design Decisions section (distroless vs Alpine, EC2 vs ECS vs EKS, tagging, secrets, Loki labels)
+- [ ] Deployment & Rollback Strategy section
+- [ ] Security Considerations section (secrets, image scanning, IAM, network)
+- [ ] Monthly AWS cost estimate
+- [ ] "What I would improve with more time"
+- [ ] AI-tools usage note
+- [ ] Image size stated (Step 1 requirement)
+
+## Git Practices (graded throughout)
+- [ ] Atomic commits with clear messages
+- [ ] Feature branches per step
+- [ ] PRs with CI running green before merge
+- [ ] `latest` tag never sole tag
+
+## Bonus (optional — only if time remains)
+- [ ] Alertmanager → Slack/Discord routing
+- [ ] Monitoring stack on K8s (kube-prometheus-stack Helm)
+- [ ] OpenTelemetry tracing + Tempo
+- [ ] Helm chart (values-staging / values-production)
+- [ ] Health script → Slack/Discord webhook (env var URL)
+- [ ] Cosign image signing + SBOM in pipeline
+- [ ] Ansible: server hardening + deploy health script
+
+---
+
+## Progress Log
+| Date | Milestone |
+|------|-----------|
+| Dec 8 | Repo created, README + .gitignore pushed (5cd79f2) |
