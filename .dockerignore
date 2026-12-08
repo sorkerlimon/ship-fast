@@ -1,0 +1,51 @@
+# Keep the build context small and free of secrets / host junk.
+# Only the production runtime needs to enter the image.
+
+# VCS / IDE
+.git
+.github
+.cursor
+.idea
+.vscode
+
+# Local envs & caches
+.venv
+venv
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+*.egg-info
+
+# Secrets — never bake into an image layer
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Docs & assessment artefacts (not needed at runtime)
+*.md
+*.pdf
+TASKS.md
+DevOps_Engineer_Assessment_Task.pdf
+
+# Other project surfaces (built/used outside this image)
+tests/
+terraform/
+k8s/
+monitoring/
+scripts/
+docker-compose*.yml
+.dockerignore
+Dockerfile
+
+# Local runtime noise
+*.log
+health_log.txt
+server_out.log
+server_err.log

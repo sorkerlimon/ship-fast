@@ -1,0 +1,6 @@
+# Runtime dependencies — pinned to exact versions for reproducible builds.
+# Verified against PyPI on 2026-12-09; upgrades happen via explicit PRs
+# (see Design Decisions in README).
+fastapi==0.165.2
+uvicorn==0.56.0
+prometheus-client==0.26.0
