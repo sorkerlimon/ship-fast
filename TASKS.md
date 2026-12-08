@@ -51,15 +51,15 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Docker image build + Trivy scan — buildx load + `trivy-action@0.28.0`
 - [x] Pipeline FAILS on CRITICAL vulnerabilities — `severity: CRITICAL`, `exit-code: "1"`
 ### 2.2 Main workflow (`.github/workflows/ci-deploy.yml`)
-- [ ] Multi-arch build: linux/amd64 + linux/arm64
-- [ ] Layer caching (buildx cache / GHA cache)
-- [ ] Tags: git commit SHA + semver (not latest alone)
-- [ ] Push to GHCR (OIDC/GITHUB_TOKEN, no hardcoded secrets)
-- [ ] Deploy to EC2 via SSM (or SSH)
-- [ ] Smoke test against `/health`
-- [ ] Auto-rollback to previous image tag on failure
-- [ ] Document required secrets & variables in README
-- [ ] Save evidence: successful workflow run log/screenshot
+- [x] Multi-arch build: linux/amd64 + linux/arm64 — buildx `platforms`
+- [x] Layer caching (buildx cache / GHA cache) — `cache-from/to: type=gha`
+- [x] Tags: git commit SHA + semver (not latest alone) — `:sha-<sha>` + `:<APP_VERSION>`
+- [x] Push to GHCR (OIDC/GITHUB_TOKEN, no hardcoded secrets) — `GITHUB_TOKEN` + `packages: write`
+- [x] Deploy to EC2 via SSM (or SSH) — SSH + `scripts/remote-deploy.sh`
+- [x] Smoke test against `/health` — on-box + runner → `EC2_HOST:8080`
+- [x] Auto-rollback to previous image tag on failure — state file `/var/lib/ship-fast/current_image`
+- [x] Document required secrets & variables in README
+- [ ] Save evidence: successful workflow run log/screenshot — after first green deploy on `main`
 
 ## Step 3 — Infrastructure as Code (Terraform)
 - [ ] S3 remote backend + DynamoDB locking
@@ -175,3 +175,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 1.3 Dockerfile complete: multi-stage distroless, digest-pinned, non-root, HEALTHCHECK, OCI labels, .dockerignore; image **106 MB**; SIGTERM proven via `docker stop` |
 | Dec 9 | Step 1.4 docker-compose.yml complete: port 8080, healthcheck, restart unless-stopped, CPU/mem limits; endpoints verified via `docker compose up` |
 | Dec 9 | Step 2.1 PR CI workflow: ruff + pytest/coverage + hadolint + shellcheck + Trivy fail-on-CRITICAL |
+| Dec 9 | Step 2.2 deploy workflow: multi-arch → GHCR (SHA+semver) → SSH deploy + smoke + rollback |

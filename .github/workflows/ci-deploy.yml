@@ -1,0 +1,152 @@
+# Deploy workflow (Step 2.2 / PDF — "On push to main")
+#
+# 1. Multi-arch build (linux/amd64 + linux/arm64) with GHA layer cache
+# 2. Tag with git SHA + semver (not latest alone)
+# 3. Push to GHCR using GITHUB_TOKEN (no long-lived registry password)
+# 4. SSH deploy to EC2, smoke /health, auto-rollback on failure
+#
+# Required repository configuration — see README "CI/CD secrets & variables".
+
+name: CI (Deploy)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  APP_VERSION: ${{ vars.APP_VERSION || '0.1.0' }}
+
+jobs:
+  build-and-push:
+    name: Multi-arch build & push (GHCR)
+    runs-on: ubuntu-latest
+    outputs:
+      image_sha: ${{ steps.meta.outputs.image_sha }}
+      image_semver: ${{ steps.meta.outputs.image_semver }}
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set image tags
+        id: meta
+        run: |
+          SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          OWNER_LC="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          REPO_LC="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="${{ env.REGISTRY }}/${REPO_LC}"
+          IMAGE_SHA="${IMAGE}:sha-${SHORT_SHA}"
+          IMAGE_SEMVER="${IMAGE}:${{ env.APP_VERSION }}"
+          {
+            echo "short_sha=${SHORT_SHA}"
+            echo "image_sha=${IMAGE_SHA}"
+            echo "image_semver=${IMAGE_SEMVER}"
+            echo "owner_lc=${OWNER_LC}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Tags: ${IMAGE_SHA} and ${IMAGE_SEMVER}"
+
+      - name: Set up QEMU (arm64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_sha }}
+            ${{ steps.meta.outputs.image_semver }}
+          build-args: |
+            APP_VERSION=${{ env.APP_VERSION }}
+            VCS_REF=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+  deploy:
+    name: Deploy to EC2 (SSH) + smoke + rollback
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: ${{ vars.EC2_HOST != '' }}
+    steps:
+      - name: Checkout (deploy script)
+        uses: actions/checkout@v4
+
+      - name: Prepare SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -H "${{ vars.EC2_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Copy deploy script to EC2
+        env:
+          EC2_USER: ${{ vars.EC2_USER || 'ec2-user' }}
+          EC2_HOST: ${{ vars.EC2_HOST }}
+        run: |
+          scp -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=accept-new \
+            scripts/remote-deploy.sh \
+            "${EC2_USER}@${EC2_HOST}:/tmp/remote-deploy.sh"
+          ssh -i ~/.ssh/ec2.pem "${EC2_USER}@${EC2_HOST}" \
+            "sudo install -m 755 /tmp/remote-deploy.sh /usr/local/bin/ship-fast-deploy"
+
+      - name: Deploy new image (auto-rollback on smoke failure)
+        env:
+          EC2_USER: ${{ vars.EC2_USER || 'ec2-user' }}
+          EC2_HOST: ${{ vars.EC2_HOST }}
+          IMAGE_REF: ${{ needs.build-and-push.outputs.image_sha }}
+          APP_VERSION: ${{ env.APP_VERSION }}
+        run: |
+          ssh -i ~/.ssh/ec2.pem "${EC2_USER}@${EC2_HOST}" \
+            "sudo IMAGE_REF='${IMAGE_REF}' \
+                  APP_VERSION='${APP_VERSION}' \
+                  APP_PORT='${{ vars.APP_PORT || '8080' }}' \
+                  ENVIRONMENT='production' \
+                  GHCR_USER='${{ github.actor }}' \
+                  GHCR_TOKEN='${{ secrets.GITHUB_TOKEN }}' \
+                  /usr/local/bin/ship-fast-deploy"
+
+      - name: External smoke test (from runner → EC2:8080)
+        env:
+          EC2_HOST: ${{ vars.EC2_HOST }}
+          APP_PORT: ${{ vars.APP_PORT || '8080' }}
+        run: |
+          chmod +x scripts/smoke-health.sh
+          scripts/smoke-health.sh "http://${EC2_HOST}:${APP_PORT}"
+
+  deploy-skipped:
+    name: Deploy skipped (EC2_HOST not set)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: ${{ vars.EC2_HOST == '' }}
+    steps:
+      - name: Explain skip
+        run: |
+          echo "Image pushed to GHCR successfully."
+          echo "Set repository variable EC2_HOST (and secrets EC2_SSH_KEY) to enable deploy."
+          echo "SHA tag:  ${{ needs.build-and-push.outputs.image_sha }}"
+          echo "Semver:   ${{ needs.build-and-push.outputs.image_semver }}"
