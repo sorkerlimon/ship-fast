@@ -17,12 +17,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 
 ## Step 1 — Application & Containerization
 ### 1.1 Web service (FastAPI)
-- [ ] `GET /` returns `{"message": "Hello from DevOps Task!", "status": "running", "version": "<app version>"}`
-- [ ] `GET /health` liveness/readiness check
-- [ ] `GET /metrics` Prometheus format: request count, error count, latency histogram
-- [ ] Config from env vars: `PORT`, `LOG_LEVEL`, `ENVIRONMENT`
-- [ ] Structured JSON logs to stdout
-- [ ] Graceful shutdown on SIGTERM
+- [x] `GET /` returns `{"message": "Hello from DevOps Task!", "status": "running", "version": "<app version>"}` — verified
+- [x] `GET /health` liveness/readiness check — verified
+- [x] `GET /metrics` Prometheus format: request count, error count, latency histogram — verified (app_requests_total, app_errors_total, app_request_duration_seconds, in-progress gauge)
+- [x] Config from env vars: `PORT`, `LOG_LEVEL`, `ENVIRONMENT` — verified with PORT=9090/ENVIRONMENT=staging
+- [x] Structured JSON logs to stdout — verified (one JSON object per line, request logs carry method/path/status/duration_ms)
+- [~] Graceful shutdown on SIGTERM — code complete (`app/__main__.py` signal handler → uvicorn drain → lifespan shutdown log); POSIX signal delivery can't be exercised on Windows dev host, final verification in Docker/Linux at Step 1.3
 ### 1.2 Tests
 - [ ] Unit tests for all 3 endpoints (pytest)
 - [ ] Coverage configured (target ≥ 85%)
@@ -170,3 +170,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 |------|-----------|
 | Dec 8 | Repo created, README + .gitignore pushed (5cd79f2) |
 | Dec 8 | `TASKS.md` master tracker added on `docs/task-tracker` branch (1cc2ecb) |
+| Dec 9 | Step 1.1 FastAPI service complete: /, /health, /metrics + env config + JSON logs + SIGTERM handler — smoke-tested live (`feat/app` branch) |

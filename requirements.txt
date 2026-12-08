@@ -1,0 +1,6 @@
+# Runtime dependencies — pinned to exact versions for reproducible builds.
+# The CI/CD pipeline rebuilds and re-scans this file's image on every PR;
+# upgrades happen via explicit PRs (see Design Decisions in README).
+fastapi==0.115.6
+uvicorn==0.34.0
+prometheus-client==0.21.1
