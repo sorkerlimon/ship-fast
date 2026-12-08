@@ -14,7 +14,11 @@ Every PR to `main` runs `.github/workflows/ci-pr.yml`:
 2. **pytest** + coverage (fails below 85%)
 3. **hadolint** on the Dockerfile
 4. **shellcheck** on `scripts/`
-5. **Docker build + Trivy** — pipeline **fails on CRITICAL** vulnerabilities
+5. **Docker build + Trivy v0.77.0** — pipeline **fails on CRITICAL** vulnerabilities
+
+`.trivyignore` documents two distroless/Debian base CVEs with **no fixed package**
+(`CVE-2023-45853` zlib `will_not_fix`, `CVE-2025-7458` sqlite). They are ignored
+with rationale; any other CRITICAL still fails the PR.
 
 ```bash
 # Local equivalents
@@ -22,6 +26,7 @@ ruff check app tests
 pytest tests/ --cov=app
 docker run --rm -i hadolint/hadolint:latest < Dockerfile
 shellcheck scripts/*.sh
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --severity CRITICAL --exit-code 1 ship-fast:local
 ```
 
 ## Application image (Step 1.3)
