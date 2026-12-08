@@ -69,3 +69,58 @@ docker run --rm -p 8080:8080 ship-fast:0.1.0
 2. uvicorn `Shutting down`
 3. `application stopped — graceful shutdown complete`
 4. container exit code `0`
+
+## CI/CD — push to `main` (Step 2.2)
+
+`.github/workflows/ci-deploy.yml` runs on every push to `main`:
+
+1. **Multi-arch build** `linux/amd64` + `linux/arm64` (buildx + GHA cache)
+2. **Tags** (never `latest` alone):
+   - `ghcr.io/<owner>/ship-fast:sha-<7-char-sha>`
+   - `ghcr.io/<owner>/ship-fast:<APP_VERSION>` (semver, default `0.1.0`)
+3. **Push to GHCR** with `GITHUB_TOKEN` (`packages: write`)
+4. **SSH deploy** to EC2 → `scripts/remote-deploy.sh`
+5. **Smoke** `GET /health` (on-box + from the runner)
+6. **Auto-rollback** to the previous image tag if smoke fails
+
+### CI/CD secrets & variables
+
+Configure under **Settings → Secrets and variables → Actions**.
+
+| Name | Type | Required | Purpose |
+|---|---|---|---|
+| `EC2_SSH_KEY` | **Secret** | for deploy | Private SSH key (OpenSSH PEM) for the EC2 instance |
+| `EC2_HOST` | **Variable** | for deploy | Public IPv4 / DNS of the EC2 host |
+| `EC2_USER` | **Variable** | for deploy | SSH user — set to **`ubuntu`** (this project’s AMI) |
+| `APP_PORT` | Variable | no (default `8080` in script) | Host port mapped to the container |
+| `APP_VERSION` | Variable | no (default `0.1.0`) | Semver image tag |
+
+If `EC2_HOST` is empty, the workflow still **builds and pushes** to GHCR, then skips deploy (with a clear log line).
+
+No registry username/password secrets — GHCR auth uses `GITHUB_TOKEN`.
+
+### One-time EC2 bootstrap
+
+On the instance (Amazon Linux 2023 example):
+
+```bash
+sudo dnf update -y
+sudo dnf install -y docker
+sudo systemctl enable --now docker
+sudo usermod -aG docker ec2-user
+# log out/in, then:
+docker version
+curl --version
+```
+
+Security group: inbound **8080/tcp** (app + external smoke). Prefer restricting **22** to your IP (or switch to SSM later).
+
+### Manual deploy test
+
+```bash
+export IMAGE_REF=ghcr.io/sorkerlimon/ship-fast:sha-<sha>
+export GHCR_USER=sorkerlimon
+export GHCR_TOKEN=<github_pat_or_actions_token>
+sudo -E ./scripts/remote-deploy.sh
+curl http://<EC2_HOST>:8080/health
+```
