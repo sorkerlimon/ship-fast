@@ -1,0 +1,5 @@
+# Development/test dependencies — pinned, verified against PyPI 2026-12-09.
+# CI installs these in addition to requirements.txt.
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0            # required by fastapi.testclient.TestClient

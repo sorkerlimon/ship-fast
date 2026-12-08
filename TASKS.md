@@ -24,8 +24,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Structured JSON logs to stdout — verified (one JSON object per line, request logs carry method/path/status/duration_ms)
 - [~] Graceful shutdown on SIGTERM — code complete (`app/__main__.py` signal handler → uvicorn drain → lifespan shutdown log); POSIX signal delivery can't be exercised on Windows dev host, final verification in Docker/Linux at Step 1.3
 ### 1.2 Tests
-- [ ] Unit tests for all 3 endpoints (pytest)
-- [ ] Coverage configured (target ≥ 85%)
+- [x] Unit tests for all 3 endpoints (pytest) — 23 tests, all passing
+- [x] Coverage configured (target ≥ 85%) — 99.1% actual; 85% gate enforced in `pyproject.toml` (CI fails below it)
 ### 1.3 Dockerfile
 - [ ] Multi-stage build
 - [ ] Minimal final image (distroless preferred; Alpine acceptable)
@@ -171,3 +171,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 8 | Repo created, README + .gitignore pushed (5cd79f2) |
 | Dec 8 | `TASKS.md` master tracker added on `docs/task-tracker` branch (1cc2ecb) |
 | Dec 9 | Step 1.1 FastAPI service complete: /, /health, /metrics + env config + JSON logs + SIGTERM handler — smoke-tested live (`feat/app` branch) |
+| Dec 9 | Step 1.2 tests complete: 23 pytest tests, 99.1% coverage, 85% CI gate in pyproject.toml (`feat/app` branch) |
