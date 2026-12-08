@@ -1,0 +1,62 @@
+# Local run of the ship-fast app (Step 1.4 / PDF item 5).
+# Usage:  docker compose up --build -d
+# Probe:  curl http://localhost:8080/health
+# Stop:   docker compose down
+#
+# The observability stack lands in docker-compose.monitoring.yml (Step 5)
+# and is composed on top of this file — keep this one app-only so
+# `docker compose up` stays a one-service quickstart for reviewers.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+        VCS_REF: ${VCS_REF:-local}
+        BUILD_DATE: ${BUILD_DATE:-unknown}
+    image: ship-fast:local
+    container_name: ship-fast
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+    # Assessment: restart policy
+    restart: unless-stopped
+    # Assessment: health check (exec-form — distroless has no shell)
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/usr/bin/python3.11",
+          "-c",
+          "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    # Assessment: CPU + memory resource limits (Compose Spec — applied by Compose V2+)
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+    # Also set legacy keys so limits are visible/enforced even without swarm mode
+    # on older Compose tooling reviewers might use.
+    mem_limit: 256m
+    cpus: 0.50
+    networks:
+      - ship-fast
+
+networks:
+  ship-fast:
+    name: ship-fast
+    driver: bridge

@@ -36,11 +36,11 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] `.dockerignore` — excludes .git, tests, secrets, docs, terraform/k8s/monitoring
 - [x] Record final image size (for README) — **106 MB** documented in README.md
 ### 1.4 docker-compose.yml — PDF item 5
-- [ ] App on port 8080
-- [ ] Health check defined
-- [ ] Restart policy
-- [ ] Resource limits (memory + CPU)
-- [ ] Verify: `docker compose up` → all endpoints respond
+- [x] App on port 8080 — `0.0.0.0:8080->8080/tcp`
+- [x] Health check defined — exec-form Python `/health`; status `healthy`
+- [x] Restart policy — `unless-stopped` (verified via inspect)
+- [x] Resource limits (memory + CPU) — 256M + 0.50 CPU (verified Memory=268435456, NanoCpus=500000000)
+- [x] Verify: `docker compose up` → all endpoints respond — `/`, `/health`, `/metrics` OK
 
 ## Step 2 — CI/CD (GitHub Actions)
 ### 2.1 PR workflow (`.github/workflows/ci-pr.yml`)
@@ -173,3 +173,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 1.1 FastAPI service complete: /, /health, /metrics + env config + JSON logs + SIGTERM handler — smoke-tested live (`feat/app` branch) |
 | Dec 9 | Step 1.2 tests complete: 23 pytest tests, 99.1% coverage, 85% CI gate in pyproject.toml (`feat/app` branch) |
 | Dec 9 | Step 1.3 Dockerfile complete: multi-stage distroless, digest-pinned, non-root, HEALTHCHECK, OCI labels, .dockerignore; image **106 MB**; SIGTERM proven via `docker stop` |
+| Dec 9 | Step 1.4 docker-compose.yml complete: port 8080, healthcheck, restart unless-stopped, CPU/mem limits; endpoints verified via `docker compose up` |

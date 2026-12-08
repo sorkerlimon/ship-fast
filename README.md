@@ -18,13 +18,24 @@ End-to-end DevOps project: a small web service taken from source code to a produ
 
 ### Build & run locally
 
-```bash
-docker build -t ship-fast:0.1.0 .
-docker run --rm -p 8080:8080 ship-fast:0.1.0
+**Recommended (Compose — Step 1.4):**
 
+```bash
+docker compose up --build -d
 curl http://localhost:8080/
 curl http://localhost:8080/health
 curl http://localhost:8080/metrics
+docker compose ps          # should show (healthy)
+docker compose down
+```
+
+Compose settings: port `8080`, `restart: unless-stopped`, healthcheck on `/health`, limits **0.50 CPU / 256 MB**.
+
+**Or raw Docker:**
+
+```bash
+docker build -t ship-fast:0.1.0 .
+docker run --rm -p 8080:8080 ship-fast:0.1.0
 ```
 
 ### Graceful shutdown (SIGTERM)
