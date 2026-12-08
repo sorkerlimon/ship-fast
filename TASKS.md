@@ -16,17 +16,17 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [ ] Configure GHCR as image registry (uses `GITHUB_TOKEN`, no extra secrets)
 
 ## Step 1 — Application & Containerization
-### 1.1 Web service (FastAPI)
+### 1.1 Web service (FastAPI) — PDF items 1 & 2
 - [x] `GET /` returns `{"message": "Hello from DevOps Task!", "status": "running", "version": "<app version>"}` — verified
 - [x] `GET /health` liveness/readiness check — verified
 - [x] `GET /metrics` Prometheus format: request count, error count, latency histogram — verified (app_requests_total, app_errors_total, app_request_duration_seconds, in-progress gauge)
 - [x] Config from env vars: `PORT`, `LOG_LEVEL`, `ENVIRONMENT` — verified with PORT=9090/ENVIRONMENT=staging
 - [x] Structured JSON logs to stdout — verified (one JSON object per line, request logs carry method/path/status/duration_ms)
 - [~] Graceful shutdown on SIGTERM — code complete (`app/__main__.py` signal handler → uvicorn drain → lifespan shutdown log); POSIX signal delivery can't be exercised on Windows dev host, final verification in Docker/Linux at Step 1.3
-### 1.2 Tests
+### 1.2 Tests — PDF item 3
 - [x] Unit tests for all 3 endpoints (pytest) — 23 tests, all passing
 - [x] Coverage configured (target ≥ 85%) — 99.1% actual; 85% gate enforced in `pyproject.toml` (CI fails below it)
-### 1.3 Dockerfile
+### 1.3 Dockerfile — PDF item 4
 - [ ] Multi-stage build
 - [ ] Minimal final image (distroless preferred; Alpine acceptable)
 - [ ] Base image pinned to specific version/digest
@@ -35,7 +35,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [ ] OCI labels
 - [ ] `.dockerignore`
 - [ ] Record final image size (for README)
-### 1.4 docker-compose.yml
+### 1.4 docker-compose.yml — PDF item 5
 - [ ] App on port 8080
 - [ ] Health check defined
 - [ ] Restart policy
