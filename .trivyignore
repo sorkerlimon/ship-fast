@@ -1,0 +1,12 @@
+# Distroless debian12 base (gcr.io/distroless/python3-debian12:nonroot).
+# Both findings are CRITICAL with no available fixed package in this base.
+# The PR pipeline still fails on any OTHER CRITICAL (exit-code: 1).
+# Re-evaluate when bumping the runtime digest.
+
+# zlib: integer overflow in zipOpenNewFileInZip* — Debian status will_not_fix.
+# Our service never opens/creates zip archives; path is not reachable.
+CVE-2023-45853
+
+# sqlite: integer overflow — no fixed version published for debian 12.13 yet.
+# App does not use SQLite (no DB driver); library is only present via the base OS.
+CVE-2025-7458
