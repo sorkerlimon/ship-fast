@@ -1,0 +1,83 @@
+# Step 5.4 — Prometheus alerting rules
+# Each alert documents threshold + `for:` rationale in annotations.justification
+
+groups:
+  - name: ship-fast
+    rules:
+      # --- Alert 1: app instance down ---
+      - alert: ShipFastDown
+        expr: up{job="ship-fast"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: ship-fast
+        annotations:
+          summary: "ship-fast app scrape target is down"
+          description: "Prometheus cannot scrape ship-fast:8080/metrics (up=0 for 1m)."
+          justification: >
+            Threshold: up == 0 (binary — instance unreachable or process dead).
+            for: 1m — absorbs a single missed scrape / brief restart (scrape_interval=15s)
+            without paging on every deploy blip; longer than 1m usually means a real outage.
+
+      # --- Alert 2: high error rate ---
+      - alert: ShipFastHighErrorRate
+        expr: |
+          (
+            sum(rate(app_errors_total[5m]))
+            /
+            clamp_min(sum(rate(app_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: ship-fast
+        annotations:
+          summary: "ship-fast error rate above 5%"
+          description: "app_errors_total / app_requests_total > 5% for 5m (current ratio sustained)."
+          justification: >
+            Threshold: 5% error ratio — high enough to ignore rare 5xx noise, low enough
+            to catch a broken deploy before users flood support.
+            for: 5m — rate() already smooths over 5m; requiring it to stay hot another 5m
+            filters short load-test spikes and one-off bad requests.
+
+      # --- Alert 3: host disk usage > 80% ---
+      - alert: HostDiskUsageHigh
+        expr: |
+          (
+            1 - (
+              node_filesystem_avail_bytes{fstype!~"tmpfs|overlay",mountpoint="/"}
+              /
+              node_filesystem_size_bytes{fstype!~"tmpfs|overlay",mountpoint="/"}
+            )
+          ) > 0.80
+        for: 10m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "Root filesystem disk usage above 80%"
+          description: "node_exporter reports root mount >80% full for 10m ({{ $labels.instance }})."
+          justification: >
+            Threshold: 80% — leaves headroom for logs/images before ENOSPC; matches common
+            ops runbooks (act at 80%, urgent at 90%).
+            for: 10m — disk fills slowly; short spikes from temp files shouldn't page.
+            Scoped to mountpoint="/" to avoid noisy Docker overlay mounts on Desktop.
+
+      # --- Alert 4: container memory near limit ---
+      - alert: ContainerMemoryNearLimit
+        expr: docker_container_memory_usage_ratio{name="ship-fast"} > 0.90
+        for: 5m
+        labels:
+          severity: warning
+          service: ship-fast
+        annotations:
+          summary: "ship-fast container memory >90% of limit"
+          description: >
+            Docker stats usage / HostConfig memory limit >90% for 5m (Compose limit 256Mi).
+            OOMKill risk if traffic grows.
+          justification: >
+            Threshold: 90% of configured limit — early warning before the kernel OOM-killer;
+            256Mi limit means ~230Mi usage trips this. Uses docker-exporter (reliable names/limits
+            on Docker Desktop) rather than cAdvisor name= labels.
+            for: 5m — ignores GC / short bursts; sustained pressure means raise limit or
+            investigate a leak.

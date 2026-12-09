@@ -1,0 +1,12 @@
+[Unit]
+Description=Run ship-fast system health check every 5 minutes
+Requires=ship-fast-health.service
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=ship-fast-health.service
+
+[Install]
+WantedBy=timers.target

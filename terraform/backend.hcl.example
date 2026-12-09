@@ -1,0 +1,10 @@
+# Copy to backend.hcl (gitignored) after running terraform/bootstrap.
+# Staging example:
+bucket         = "ship-fast-tfstate-YOUR_ACCOUNT_ID"
+key            = "ship-fast/staging/terraform.tfstate"
+region         = "ap-southeast-1"
+dynamodb_table = "ship-fast-tf-locks"
+encrypt        = true
+
+# Production: use the same bucket/table, different key:
+# key = "ship-fast/production/terraform.tfstate"

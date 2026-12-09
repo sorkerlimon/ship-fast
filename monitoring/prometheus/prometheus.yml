@@ -1,0 +1,37 @@
+# Prometheus scrape + alert routing (Steps 5.1 / 5.4)
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # FastAPI app from docker-compose.yml (shared network `ship-fast`)
+  - job_name: ship-fast
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ship-fast:8080"]
+        labels:
+          service: ship-fast
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: docker-exporter
+    static_configs:
+      - targets: ["docker-exporter:9487"]

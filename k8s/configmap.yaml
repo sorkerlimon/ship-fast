@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ship-fast-config
+  namespace: ship-fast
+  labels:
+    app.kubernetes.io/name: ship-fast
+data:
+  PORT: "8080"
+  LOG_LEVEL: "INFO"
+  ENVIRONMENT: "kind"
+  APP_VERSION: "0.1.0"

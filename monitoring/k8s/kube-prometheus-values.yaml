@@ -1,0 +1,38 @@
+# Bonus: example values for kube-prometheus-stack on kind/EKS.
+# Install:
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm upgrade --install kps prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace \
+#     -f monitoring/k8s/kube-prometheus-values.yaml
+#
+# Then scrape the app Service (ship-fast namespace) via ServiceMonitor or additionalScrapeConfigs.
+
+grafana:
+  adminPassword: "changeme" # override via --set or Secret; never commit real prod passwords
+  service:
+    type: ClusterIP
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+    additionalScrapeConfigs:
+      - job_name: ship-fast
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - ship-fast.ship-fast.svc.cluster.local:8080
+
+alertmanager:
+  enabled: true
+
+# Keep the stack small for kind demos
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false

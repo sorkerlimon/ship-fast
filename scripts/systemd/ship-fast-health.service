@@ -1,0 +1,13 @@
+[Unit]
+Description=ship-fast system health check (Step 6)
+Documentation=file:../../scripts/system_health.sh
+After=network.target
+
+[Service]
+Type=oneshot
+# Install script to /usr/local/bin or adjust ExecStart path.
+ExecStart=/usr/local/bin/system_health.sh --log-file /var/log/ship-fast/health_log.txt
+Nice=10
+
+# WorkingDirectory only needed if using a relative log path.
+# WorkingDirectory=/var/log/ship-fast

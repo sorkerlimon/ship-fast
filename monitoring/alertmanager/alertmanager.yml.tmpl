@@ -1,0 +1,59 @@
+# Rendered at container start: __SLACK_WEBHOOK_URL__ ← $SLACK_WEBHOOK_URL
+# Do not put real webhook URLs in git — use monitoring/.env (gitignored via root .env).
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: slack-default
+  group_by: ["alertname", "service"]
+  group_wait: 15s
+  group_interval: 2m
+  repeat_interval: 1h
+  routes:
+    - matchers:
+        - severity = critical
+      receiver: slack-critical
+      continue: false
+    - matchers:
+        - alertname = WatchdogTest
+      receiver: slack-default
+      group_wait: 0s
+      repeat_interval: 12h
+
+receivers:
+  - name: slack-default
+    slack_configs:
+      - api_url: "__SLACK_WEBHOOK_URL__"
+        send_resolved: true
+        channel: "#alerts"
+        username: "ship-fast-alertmanager"
+        title: '{{ .Status | toUpper }}{{ if eq .Status "firing" }} :fire:{{ else }} :white_check_mark:{{ end }} {{ .CommonLabels.alertname }}'
+        text: >-
+          *Severity:* {{ .CommonLabels.severity }}
+          *Service:* {{ .CommonLabels.service }}
+          {{ range .Alerts }}
+          • {{ .Annotations.summary }}
+            {{ .Annotations.description }}
+          {{ end }}
+
+  - name: slack-critical
+    slack_configs:
+      - api_url: "__SLACK_WEBHOOK_URL__"
+        send_resolved: true
+        channel: "#alerts"
+        username: "ship-fast-alertmanager"
+        title: ':rotating_light: CRITICAL {{ .CommonLabels.alertname }}'
+        text: >-
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          _Why this fires:_ {{ .Annotations.justification }}
+          {{ end }}
+
+inhibit_rules:
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
+    equal: ["service"]

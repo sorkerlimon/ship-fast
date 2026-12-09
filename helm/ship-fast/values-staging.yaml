@@ -1,0 +1,28 @@
+# helm upgrade --install ship-fast ./helm/ship-fast -f helm/ship-fast/values-staging.yaml -n ship-fast --create-namespace
+namespace: ship-fast
+replicaCount: 2
+
+image:
+  repository: ghcr.io/sorkerlimon/ship-fast
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+config:
+  PORT: "8080"
+  LOG_LEVEL: "INFO"
+  ENVIRONMENT: "staging"
+  APP_VERSION: "0.1.0"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70

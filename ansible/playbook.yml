@@ -1,0 +1,108 @@
+---
+# Bonus: harden a Ubuntu host lightly and install system_health.sh on a 5-minute timer.
+# Usage:
+#   cp inventory.example.ini inventory.ini   # edit host
+#   ansible-playbook -i inventory.ini playbook.yml
+#
+# Does not manage AWS credentials or Slack webhooks — set HEALTH_WEBHOOK_URL on the host if needed.
+
+- name: Harden host + deploy ship-fast health script
+  hosts: ship_fast
+  become: true
+  vars:
+    health_script_src: "{{ playbook_dir }}/../scripts/system_health.sh"
+    health_log_dir: /var/log/ship-fast
+    health_install_path: /usr/local/bin/system_health.sh
+
+  tasks:
+    - name: Ensure apt cache is fresh
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install baseline packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - ca-certificates
+          - unattended-upgrades
+          - fail2ban
+          - ufw
+        state: present
+
+    - name: Enable unattended security upgrades
+      ansible.builtin.systemd:
+        name: unattended-upgrades
+        enabled: true
+        state: started
+
+    - name: Allow SSH and app port through UFW
+      ansible.builtin.command: "ufw allow {{ item }}/tcp"
+      loop:
+        - "22"
+        - "8080"
+      changed_when: true
+
+    - name: Set UFW defaults and enable
+      ansible.builtin.shell: |
+        ufw default deny incoming
+        ufw default allow outgoing
+        ufw --force enable
+      changed_when: true
+
+    - name: Enable fail2ban
+      ansible.builtin.systemd:
+        name: fail2ban
+        enabled: true
+        state: started
+
+    - name: Create health log directory
+      ansible.builtin.file:
+        path: "{{ health_log_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Install system_health.sh
+      ansible.builtin.copy:
+        src: "{{ health_script_src }}"
+        dest: "{{ health_install_path }}"
+        mode: "0755"
+
+    - name: Install systemd unit for health check
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/ship-fast-health.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=ship-fast system health check
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          ExecStart={{ health_install_path }} --log-file {{ health_log_dir }}/health_log.txt
+          Nice=10
+
+    - name: Install systemd timer (every 5 minutes)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/ship-fast-health.timer
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Run ship-fast health check every 5 minutes
+          Requires=ship-fast-health.service
+
+          [Timer]
+          OnBootSec=2min
+          OnUnitActiveSec=5min
+          AccuracySec=30s
+          Unit=ship-fast-health.service
+
+          [Install]
+          WantedBy=timers.target
+
+    - name: Enable and start health timer
+      ansible.builtin.systemd:
+        daemon_reload: true
+        name: ship-fast-health.timer
+        enabled: true
+        state: started

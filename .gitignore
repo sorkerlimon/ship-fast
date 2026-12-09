@@ -16,8 +16,12 @@ htmlcov/
 *.tfstate
 *.tfstate.*
 crash.log
+tfplan
+tfplan-*
 *.tfvars
 !*.tfvars.example
+backend.hcl
+!backend.hcl.example
 
 # Node (if used later)
 node_modules/
@@ -28,6 +32,8 @@ node_modules/
 *.pem
 *.key
 secrets/
+k8s/secret.yaml
+ansible/inventory.ini
 
 # OS / editor
 .DS_Store
