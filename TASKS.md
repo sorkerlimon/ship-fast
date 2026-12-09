@@ -92,36 +92,37 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 
 ## Step 5 — Observability Stack
 ### 5.1 Stack (docker-compose.monitoring.yml)
-- [ ] Prometheus: scrapes app `/metrics`, Node Exporter, cAdvisor
-- [ ] Prometheus explicit retention period
-- [ ] Loki with explicit retention period
-- [ ] Grafana Alloy: Docker service discovery → collects all container logs → Loki
-- [ ] Parse app JSON logs (level as label; keep cardinality low, explain choices)
-- [ ] Node Exporter
-- [ ] cAdvisor
-- [ ] Grafana: all 6 images pinned to specific versions
+- [x] Prometheus: scrapes app `/metrics`, Node Exporter, cAdvisor — all targets `up` on kind/Docker verify
+- [x] Prometheus explicit retention period — `--storage.tsdb.retention.time=15d` (+ 5GB size)
+- [x] Loki with explicit retention period — `retention_period: 168h` + compactor enabled
+- [x] Grafana Alloy: Docker service discovery → collects all container logs → Loki — `monitoring/alloy/config.alloy`
+- [x] Parse app JSON logs (level as label; keep cardinality low, explain choices) — `level` only; see alloy comments + `monitoring/README.md`
+- [x] Node Exporter — `prom/node-exporter:v1.8.2`
+- [x] cAdvisor — `gcr.io/cadvisor/cadvisor:v0.49.1`
+- [x] Grafana: all 6 images pinned to specific versions — see `docker-compose.monitoring.yml` / `monitoring/README.md`
 ### 5.2 Hygiene & security
-- [ ] Grafana admin credentials from env vars/secret (not hardcoded)
-- [ ] Only Grafana exposed to host; rest on internal Docker network
-- [ ] Document host mounts/privileges for cAdvisor + Node Exporter
+- [x] Grafana admin credentials from env vars/secret (not hardcoded) — `GRAFANA_ADMIN_*` / `monitoring/.env.example`
+- [x] Only Grafana exposed to host; rest on internal Docker network — only `:3000` published
+- [x] Document host mounts/privileges for cAdvisor + Node Exporter — `monitoring/README.md` + compose comments
 ### 5.3 Grafana provisioned as code
-- [ ] Data sources provisioned from files (Prometheus + Loki)
-- [ ] Dashboard 1 — Application: request rate, error rate, p50/p95/p99 latency
-- [ ] Dashboard 2 — Host: CPU, memory, disk, network (Node Exporter)
-- [ ] Dashboard 3 — Containers: per-container CPU/mem vs configured limit (cAdvisor)
-- [ ] At least 1 dashboard: Loki logs panel next to related metrics
-- [ ] All dashboards exported as JSON in repo
+- [x] Data sources provisioned from files (Prometheus + Loki) — `monitoring/grafana/provisioning/datasources/datasources.yml`
+- [x] Dashboard 1 — Application: request rate, error rate, p50/p95/p99 latency — `dashboards/app.json`
+- [x] Dashboard 2 — Host: CPU, memory, disk, network (Node Exporter) — `dashboards/host.json`
+- [x] Dashboard 3 — Containers: per-container CPU/mem vs configured limit (cAdvisor) — `dashboards/containers.json`
+- [x] At least 1 dashboard: Loki logs panel next to related metrics — app dashboard logs + ERROR panel
+- [x] All dashboards exported as JSON in repo — `monitoring/grafana/dashboards/*.json`
 ### 5.4 Alerting
-- [ ] Alert 1: app instance down
-- [ ] Alert 2: high error rate
-- [ ] Alert 3: host disk usage > 80%
-- [ ] Alert 4: container memory near limit
-- [ ] Justify each threshold + `for:` duration
-### 5.5 Evidence
-- [ ] Screenshot: Application dashboard
-- [ ] Screenshot: Host dashboard
-- [ ] Screenshot: Containers dashboard
-- [ ] Error-spike walkthrough: "how to find the cause" narrative
+- [x] Alert 1: app instance down — `ShipFastDown` (`up==0`, `for: 1m`)
+- [x] Alert 2: high error rate — `ShipFastHighErrorRate` (>5%, `for: 5m`)
+- [x] Alert 3: host disk usage > 80% — `HostDiskUsageHigh` (`for: 10m`)
+- [x] Alert 4: container memory near limit — `ContainerMemoryNearLimit` (>90%, `for: 5m`)
+- [x] Justify each threshold + `for:` duration — in `alerts.yml` annotations + `monitoring/README.md`
+- [x] Slack routing via Alertmanager — `SLACK_WEBHOOK_URL` in `.env` (not committed); test WatchdogTest + direct webhook `ok`
+### 5.5 Evidence (PDF item 6 — there is no separate 5.6 in this tracker)
+- [x] Screenshot: Application dashboard — `docs/evidence/grafana/dashboard-application.png`
+- [x] Screenshot: Host dashboard — `docs/evidence/grafana/dashboard-host.png`
+- [x] Screenshot: Containers dashboard — `docs/evidence/grafana/dashboard-containers.png`
+- [x] Error-spike walkthrough: "how to find the cause" narrative — root `README.md` Observability section
 
 ## Step 6 — Linux Health Script (`scripts/system_health.sh`)
 - [ ] Collect: CPU, memory, disk (all mounts), load average, top 5 procs by memory
@@ -155,7 +156,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [ ] `latest` tag never sole tag
 
 ## Bonus (optional — only if time remains)
-- [ ] Alertmanager → Slack/Discord routing
+- [x] Alertmanager → Slack/Discord routing — Slack via `SLACK_WEBHOOK_URL` + Alertmanager receivers
 - [ ] Monitoring stack on K8s (kube-prometheus-stack Helm)
 - [ ] OpenTelemetry tracing + Tempo
 - [ ] Helm chart (values-staging / values-production)
@@ -181,3 +182,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 3 apply: staging EC2 healthy after IMDS-wait user-data fix; destroy evidence saved (`docs/evidence/terraform-staging-*.txt`) — Step 3 complete |
 | Dec 9 | Step 4.1 k8s manifests on `feat/step-4-k8s`: Deploy/Svc/CM/HPA + secret approach + port-forward docs; kind cluster `ship-fast` 2/2 Ready, `/health` OK |
 | Dec 9 | Step 4.2 rolling update + rollout undo demos captured; EKS notes (Ingress/secrets/autoscaling/IRSA) in README — Step 4 complete |
+| Dec 9 | Step 5.1 monitoring stack up (Prometheus/Loki/Alloy/Node/cAdvisor/Grafana pinned); targets up; 5.2 hygiene included in compose |
+| Dec 9 | Step 5.3 Grafana file provisioning: Prometheus+Loki datasources; app/host/containers dashboards (app includes Loki logs) |
+| Dec 9 | Step 5.4 alerts + Alertmanager→Slack: ShipFastDown fired after pause; WatchdogTest + webhook direct `ok` |
+| Dec 9 | Step 5.5 evidence: Grafana dashboard screenshots + error-spike walkthrough in README (PDF item 6) |

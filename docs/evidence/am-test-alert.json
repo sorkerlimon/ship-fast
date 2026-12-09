@@ -1,0 +1,1 @@
+[{"labels":{"alertname":"WatchdogTest","severity":"warning","service":"ship-fast"},"annotations":{"summary":"ship-fast Alertmanager Slack test","description":"Step 5.4 test notification ? ignore if unexpected.","justification":"Manual API fire to verify Slack webhook routing."},"startsAt":"2026-12-09T16:52:00.000Z"}]

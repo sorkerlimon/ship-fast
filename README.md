@@ -171,6 +171,42 @@ terraform destroy -var-file=envs/staging.tfvars
 
 Save `plan` / `apply` / `destroy` logs or screenshots as assessment evidence.
 
+## Observability (Step 5)
+
+Pinned images: Prometheus, Loki, Grafana Alloy, Node Exporter, cAdvisor, Grafana, Alertmanager.
+Only **Grafana :3000** is published; everything else stays on the internal `ship-fast-monitoring` network.
+Grafana admin user/password come from `GRAFANA_ADMIN_*` in `.env` (see `monitoring/.env.example`).
+
+```bash
+docker compose up -d --build
+cp monitoring/.env.example .env   # set GRAFANA_ADMIN_PASSWORD (+ SLACK_WEBHOOK_URL for alerts)
+docker compose -f docker-compose.monitoring.yml --env-file .env up -d
+# Grafana → http://localhost:3000
+```
+
+Full details (retention, Alloy labels, mounts/privileges, alerts): **`monitoring/README.md`**.
+
+### Dashboard screenshots (Step 5.5 / PDF item 6)
+
+| Dashboard | Screenshot |
+|---|---|
+| Application (rate, errors, p50/p95/p99 + Loki logs) | ![Application](docs/evidence/grafana/dashboard-application.png) |
+| Host (Node Exporter CPU/mem/disk/net) | ![Host](docs/evidence/grafana/dashboard-host.png) |
+| Containers (cAdvisor CPU/mem vs limits) | ![Containers](docs/evidence/grafana/dashboard-containers.png) |
+
+> Container panels use **docker-exporter** (Docker stats API via `docker.sock`) so Compose **names** and **HostConfig limits** (e.g. `ship-fast` 256Mi) stay visible on Docker Desktop. cAdvisor remains in the stack for cgroup metrics.
+
+### Error-spike walkthrough
+
+**Question:** An error spike appears on the Application dashboard. How do you find the cause?
+
+1. **Confirm on Application dashboard** — note the time range where **Error rate** rises and whether **Latency p95/p99** rose with it (slow dependency vs instant 5xx).
+2. **Read Loki beside the metrics** — same dashboard, **App logs** / **ERROR-level only** panels (`{container="ship-fast", level="ERROR"}`). Look for matching timestamps, path, status, and message from structured JSON.
+3. **Check Host dashboard** — if CPU/memory/disk spiked at the same time, the cause may be resource pressure (noisy neighbor / disk full), not only app logic.
+4. **Check Containers dashboard** — see whether `ship-fast` (or cri-containerd fallback series) hit CPU/memory limits around the spike (OOM risk / throttling).
+5. **Alerts** — `ShipFastHighErrorRate` (and Slack via Alertmanager) should fire if the ratio stays >5% for 5m; use that as the incident clock.
+6. **Narrow the change** — correlate with deploy time (CI image tag / `kubectl`/`docker` events) and roll back if the spike started with a new revision.
+
 ## Kubernetes (Step 4)
 
 Manifests live in `k8s/` (kustomize). Local demos use **kind** cluster `ship-fast`.

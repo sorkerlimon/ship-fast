@@ -1,0 +1,179 @@
+# Observability stack (Step 5.1) — compose alongside the app:
+#
+#   docker compose up -d
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --env-file monitoring/.env.example up -d
+#
+# Images are digest-free but **tag-pinned** (no :latest). Bump deliberately.
+#
+# Exposure: only Grafana :3000 is published to the host. Prometheus, Loki,
+# Alloy, Node Exporter, and cAdvisor stay on the internal `monitoring` network
+# (and join `ship-fast` only where scrape/log collection needs the app).
+#
+# Host mounts / privileges (Windows Docker Desktop = Linux VM paths inside the engine):
+#   - node-exporter: read-only /proc, /sys, and rootfs (pid host) for host metrics
+#   - cAdvisor: docker.sock + rootfs + sysfs; privileged for container metrics
+#   - Alloy: docker.sock for Docker service discovery + container log streaming
+
+name: ship-fast-obs
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: ship-fast-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Explicit retention (Step 5.1)
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=5GB
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - alertmanager
+    networks:
+      - monitoring
+      - ship-fast
+    # not published — scrape UI via: docker compose exec prometheus wget -qO- http://localhost:9090/-/ready
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: ship-fast-alertmanager
+    restart: unless-stopped
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?set SLACK_WEBHOOK_URL in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        sed "s|__SLACK_WEBHOOK_URL__|$${SLACK_WEBHOOK_URL}|g" \
+          /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
+        exec /bin/alertmanager \
+          --config.file=/tmp/alertmanager.yml \
+          --storage.path=/alertmanager \
+          --web.listen-address=0.0.0.0:9093
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml.tmpl:/etc/alertmanager/alertmanager.yml.tmpl:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - monitoring
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: ship-fast-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki_data:/loki
+    networks:
+      - monitoring
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    container_name: ship-fast-alloy
+    restart: unless-stopped
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - monitoring
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: ship-fast-node-exporter
+    restart: unless-stopped
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    networks:
+      - monitoring
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: ship-fast-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --housekeeping_interval=15s
+      - --store_container_labels=true
+      - --docker=unix:///var/run/docker.sock
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    volumes:
+      # Host mounts required for cgroup + Docker discovery (see monitoring/README.md).
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - monitoring
+
+  # Docker API stats with real container names + HostConfig limits.
+  # Complements cAdvisor on Docker Desktop (containerd image store breaks name=/limit).
+  docker-exporter:
+    build:
+      context: ./monitoring/docker-exporter
+    image: ship-fast-docker-exporter:1.0.0
+    container_name: ship-fast-docker-exporter
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: ship-fast-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: http://localhost:3000
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - monitoring
+
+volumes:
+  prometheus_data:
+  loki_data:
+  alloy_data:
+  grafana_data:
+  alertmanager_data:
+
+networks:
+  monitoring:
+    name: ship-fast-monitoring
+    driver: bridge
+  ship-fast:
+    external: true
+    name: ship-fast
