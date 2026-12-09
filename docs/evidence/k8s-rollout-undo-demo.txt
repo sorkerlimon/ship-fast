@@ -1,0 +1,96 @@
+﻿=== ship-fast Kubernetes rolling update + rollback demo ===
+Date: 2026-12-09 16:38:24Z
+Cluster: kind-ship-fast
+Strategy: RollingUpdate maxUnavailable=0 maxSurge=1
+
+=== BEFORE ===
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS   IMAGES                                SELECTOR
+deployment.apps/ship-fast   2/2     2            2           7m6s   ship-fast    ghcr.io/sorkerlimon/ship-fast:0.1.0   app.kubernetes.io/name=ship-fast
+
+NAME                             READY   STATUS        RESTARTS   AGE     IP            NODE                      NOMINATED NODE   READINESS GATES
+pod/ship-fast-57d8b4c4dc-z85zm   1/1     Terminating   0          3m37s   10.244.0.8    ship-fast-control-plane   <none>           <none>
+pod/ship-fast-664b68fb74-pqrt2   1/1     Running       0          17s     10.244.0.10   ship-fast-control-plane   <none>           <none>
+pod/ship-fast-664b68fb74-sjsvk   1/1     Running       0          8s      10.244.0.11   ship-fast-control-plane   <none>           <none>
+
+deployment.apps/ship-fast 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+
+
+=== TRIGGER ROLLING UPDATE ===
+kubectl -n ship-fast set env deployment/ship-fast APP_VERSION=0.1.0-rollout-demo
+deployment.apps/ship-fast env updated
+
+=== AVAILABLE REPLICAS DURING ROLLOUT (maxUnavailable=0) ===
+22:38:28 available=2 updated=1 unavailable=1 ready=2
+22:38:35 available=2 updated=1 unavailable=1 ready=2
+22:38:43 available=2 updated=2 unavailable=1 ready=2
+Waiting for deployment "ship-fast" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "ship-fast" rollout to finish: 1 old replicas are pending termination...
+deployment "ship-fast" successfully rolled out
+
+deployment "ship-fast" successfully rolled out
+
+=== AFTER UPDATE ===
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                SELECTOR
+deployment.apps/ship-fast   2/2     2            2           7m26s   ship-fast    ghcr.io/sorkerlimon/ship-fast:0.1.0   app.kubernetes.io/name=ship-fast
+
+NAME                                   DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                                SELECTOR
+replicaset.apps/ship-fast-57d8b4c4dc   2         2         2       3m57s   ship-fast    ghcr.io/sorkerlimon/ship-fast:0.1.0   app.kubernetes.io/name=ship-fast,pod-template-hash=57d8b4c4dc
+replicaset.apps/ship-fast-664b68fb74   0         0         0       7m26s   ship-fast    ghcr.io/sorkerlimon/ship-fast:0.1.0   app.kubernetes.io/name=ship-fast,pod-template-hash=664b68fb74
+
+NAME                             READY   STATUS        RESTARTS   AGE   IP            NODE                      NOMINATED NODE   READINESS GATES
+pod/ship-fast-57d8b4c4dc-4h895   1/1     Running       0          8s    10.244.0.13   ship-fast-control-plane   <none>           <none>
+pod/ship-fast-57d8b4c4dc-79gzz   1/1     Running       0          17s   10.244.0.12   ship-fast-control-plane   <none>           <none>
+pod/ship-fast-664b68fb74-pqrt2   1/1     Terminating   0          37s   10.244.0.10   ship-fast-control-plane   <none>           <none>
+
+deployment.apps/ship-fast 
+REVISION  CHANGE-CAUSE
+3         <none>
+4         <none>
+
+
+=== ZERO-DOWNTIME HEALTH PROBES ===
+port-forward svc/ship-fast 18080:8080 during rollout
+SUMMARY oks=38 fails=2
+FAIL/BAD count: 2
+Sample probes:
+
+2026-12-09 16:38:28Z OK {"status":"healthy"}
+2026-12-09 16:38:28Z OK {"status":"healthy"}
+...
+2026-12-09 16:38:44Z OK {"status":"healthy"}
+2026-12-09 16:38:46Z FAIL The operation has timed out.
+2026-12-09 16:38:49Z FAIL The operation has timed out.
+SUMMARY oks=38 fails=2
+
+=== ROLLBACK (kubectl rollout undo) ===
+kubectl -n ship-fast rollout undo deploy/ship-fast
+deployment.apps/ship-fast rolled back
+
+Waiting for deployment "ship-fast" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "ship-fast" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "ship-fast" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "ship-fast" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "ship-fast" rollout to finish: 1 old replicas are pending termination...
+deployment "ship-fast" successfully rolled out
+
+=== AFTER UNDO ===
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                SELECTOR
+deployment.apps/ship-fast   2/2     2            2           7m48s   ship-fast    ghcr.io/sorkerlimon/ship-fast:0.1.0   app.kubernetes.io/name=ship-fast
+
+NAME                             READY   STATUS        RESTARTS   AGE   IP            NODE                      NOMINATED NODE   READINESS GATES
+pod/ship-fast-57d8b4c4dc-79gzz   1/1     Terminating   0          39s   10.244.0.12   ship-fast-control-plane   <none>           <none>
+pod/ship-fast-664b68fb74-kjhz4   1/1     Running       0          8s    10.244.0.15   ship-fast-control-plane   <none>           <none>
+pod/ship-fast-664b68fb74-wvw74   1/1     Running       0          16s   10.244.0.14   ship-fast-control-plane   <none>           <none>
+
+deployment.apps/ship-fast 
+REVISION  CHANGE-CAUSE
+4         <none>
+5         <none>
+
+
+Explicit container env after undo:
+
+

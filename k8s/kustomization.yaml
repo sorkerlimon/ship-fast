@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ship-fast
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+# secret.example.yaml is intentionally omitted — create Secret out-of-band
+# (see secret.example.yaml + README.md). No plaintext secrets applied from git.
+images:
+  - name: ghcr.io/sorkerlimon/ship-fast
+    newTag: "0.1.0"

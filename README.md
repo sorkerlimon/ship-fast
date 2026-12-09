@@ -170,3 +170,31 @@ terraform destroy -var-file=envs/staging.tfvars
 ```
 
 Save `plan` / `apply` / `destroy` logs or screenshots as assessment evidence.
+
+## Kubernetes (Step 4)
+
+Manifests live in `k8s/` (kustomize). Local demos use **kind** cluster `ship-fast`.
+
+```bash
+kind create cluster --name ship-fast
+kubectl apply -k k8s/
+# optional Secret (never commit real values — see k8s/secret.example.yaml)
+kubectl -n ship-fast create secret generic ship-fast-secrets \
+  --from-literal=DEMO_TOKEN=kind-demo-only --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n ship-fast rollout status deploy/ship-fast
+kubectl -n ship-fast port-forward svc/ship-fast 8080:8080
+# → curl http://127.0.0.1:8080/health
+```
+
+Details, rolling-update / rollback commands and captured output: **`k8s/README.md`**.
+Evidence logs: `docs/evidence/k8s-rollout-undo-demo.txt`.
+
+### EKS production notes
+
+| Topic | Approach for this app on EKS |
+|---|---|
+| **Ingress** | Keep the ClusterIP `Service`. Put **AWS Load Balancer Controller** (ALB) or nginx Ingress in front; TLS via ACM on the ALB. kind keeps using port-forward only. |
+| **Secrets** | Do not bake secrets into git. Use **External Secrets Operator** or **Secrets Store CSI** reading **AWS Secrets Manager / SSM**, with an IRSA role on the app ServiceAccount. `k8s/secret.example.yaml` documents the local kubectl create path. |
+| **Node autoscaling** | Use **EKS Managed Node Groups** or **Karpenter**. Set meaningful CPU/memory requests (already in the Deployment) so the scheduler and Cluster Autoscaler / Karpenter can scale out under HPA pressure. |
+| **IRSA** | Create an IAM role trusted by the EKS OIDC provider; annotate the app ServiceAccount (`eks.amazonaws.com/role-arn=...`). Grant least privilege (e.g. `secretsmanager:GetSecretValue`, CloudWatch if needed). Prefer IRSA over node-instance roles for app credentials. |
+| **HPA** | Requires metrics-server (EKS add-on). `hpa.yaml` targets 70% CPU, min 2 / max 6. |

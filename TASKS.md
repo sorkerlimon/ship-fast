@@ -76,19 +76,19 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 
 ## Step 4 — Kubernetes (kind cluster)
 ### 4.1 Manifests (`k8s/`)
-- [ ] Deployment: 2+ replicas, RollingUpdate strategy
-- [ ] Liveness + readiness probes → `/health`
-- [ ] CPU/memory requests + limits
-- [ ] Service
-- [ ] Ingress OR documented port-forward alternative
-- [ ] ConfigMap for configuration
-- [ ] Secret for sensitive values (no plaintext secrets; document approach)
-- [ ] securityContext: non-root + read-only root filesystem
-- [ ] HorizontalPodAutoscaler on CPU
+- [x] Deployment: 2+ replicas, RollingUpdate strategy — `replicas: 2`, `maxUnavailable: 0` / `maxSurge: 1`
+- [x] Liveness + readiness probes → `/health` — HTTP probes on named port `http`
+- [x] CPU/memory requests + limits — 50m/64Mi → 250m/128Mi
+- [x] Service — ClusterIP `ship-fast:8080`
+- [x] Ingress OR documented port-forward alternative — `k8s/README.md` port-forward (no Ingress required for kind)
+- [x] ConfigMap for configuration — `configmap.yaml` (PORT, LOG_LEVEL, ENVIRONMENT, APP_VERSION)
+- [x] Secret for sensitive values (no plaintext secrets; document approach) — `secret.example.yaml` + kubectl create; not in kustomize
+- [x] securityContext: non-root + read-only root filesystem — UID 65532, `readOnlyRootFilesystem`, `/tmp` emptyDir
+- [x] HorizontalPodAutoscaler on CPU — `hpa.yaml` 70% util, min 2 / max 6
 ### 4.2 Demos + docs
-- [ ] Zero-downtime rolling update demo → commands + output in README
-- [ ] `kubectl rollout undo` rollback demo → commands + output in README
-- [ ] EKS production notes: ingress controller, secrets mgmt, node autoscaling, IRSA
+- [x] Zero-downtime rolling update demo → commands + output in README — `k8s/README.md` + `docs/evidence/k8s-rollout-undo-demo.txt` (available stayed 2)
+- [x] `kubectl rollout undo` rollback demo → commands + output in README — captured undo + history revisions
+- [x] EKS production notes: ingress controller, secrets mgmt, node autoscaling, IRSA — root `README.md` Kubernetes section
 
 ## Step 5 — Observability Stack
 ### 5.1 Stack (docker-compose.monitoring.yml)
@@ -179,3 +179,5 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 2.2 verified live: CI (Deploy) on main succeeded (build+push GHCR, deploy EC2, smoke) |
 | Dec 9 | Step 3 Terraform code scaffolded (bootstrap state, EC2/IAM/SG/CW, staging+production tfvars) — plan/apply pending local AWS CLI + Terraform install |
 | Dec 9 | Step 3 apply: staging EC2 healthy after IMDS-wait user-data fix; destroy evidence saved (`docs/evidence/terraform-staging-*.txt`) — Step 3 complete |
+| Dec 9 | Step 4.1 k8s manifests on `feat/step-4-k8s`: Deploy/Svc/CM/HPA + secret approach + port-forward docs; kind cluster `ship-fast` 2/2 Ready, `/health` OK |
+| Dec 9 | Step 4.2 rolling update + rollout undo demos captured; EKS notes (Ingress/secrets/autoscaling/IRSA) in README — Step 4 complete |

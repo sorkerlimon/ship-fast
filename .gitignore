@@ -32,6 +32,7 @@ node_modules/
 *.pem
 *.key
 secrets/
+k8s/secret.yaml
 
 # OS / editor
 .DS_Store
