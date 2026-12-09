@@ -59,7 +59,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Smoke test against `/health` — on-box + runner → `EC2_HOST:8080`
 - [x] Auto-rollback to previous image tag on failure — state file `/var/lib/ship-fast/current_image`
 - [x] Document required secrets & variables in README
-- [ ] Save evidence: successful workflow run log/screenshot — after first green deploy on `main`
+- [x] Save evidence: successful workflow run log/screenshot — CI (Deploy) #1 on `main` green: GHCR push + EC2 SSH deploy + smoke (2026-12-09)
 
 ## Step 3 — Infrastructure as Code (Terraform)
 - [ ] S3 remote backend + DynamoDB locking
@@ -176,3 +176,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 1.4 docker-compose.yml complete: port 8080, healthcheck, restart unless-stopped, CPU/mem limits; endpoints verified via `docker compose up` |
 | Dec 9 | Step 2.1 PR CI workflow: ruff + pytest/coverage + hadolint + shellcheck + Trivy fail-on-CRITICAL |
 | Dec 9 | Step 2.2 deploy workflow: multi-arch → GHCR (SHA+semver) → SSH deploy + smoke + rollback |
+| Dec 9 | Step 2.2 verified live: CI (Deploy) on main succeeded (build+push GHCR, deploy EC2, smoke) |
