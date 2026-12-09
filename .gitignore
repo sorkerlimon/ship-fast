@@ -16,6 +16,8 @@ htmlcov/
 *.tfstate
 *.tfstate.*
 crash.log
+tfplan
+tfplan-*
 *.tfvars
 !*.tfvars.example
 backend.hcl

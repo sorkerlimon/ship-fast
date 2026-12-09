@@ -1,0 +1,17 @@
+﻿cloudwatch_log_group = "/ship-fast/staging/app"
+health_url = "http://13.250.53.136:8080/health"
+instance_id = "i-057330402e9b9f1f3"
+public_dns = "ec2-13-250-53-136.ap-southeast-1.compute.amazonaws.com"
+public_ip = "13.250.53.136"
+security_group_id = "sg-0156531aaf93c939c"
+ssh_example = "ssh -i <key.pem> ubuntu@13.250.53.136"
+
+Warning: Deprecated Parameter
+
+The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+instead.
+
+Apply complete (replace): 1 added, 0 changed, 1 destroyed
+instance_id = i-057330402e9b9f1f3
+health_url = http://13.250.53.136:8080/health
+verified_health = ok

@@ -9,11 +9,11 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Create GitHub repo (`ship-fast`) — done (commit 5cd79f2)
 - [x] `.gitignore` covering PDF, Python, Terraform, secrets, logs — done (commit 5cd79f2)
 - [x] Create `TASKS.md` tracker (this file) — done (commit 1cc2ecb, branch `docs/task-tracker`)
-- [ ] Create folder structure: `app/`, `tests/`, `k8s/`, `terraform/`, `monitoring/`, `scripts/`, `.github/workflows/`
+- [x] Create folder structure: `app/`, `tests/`, `k8s/`, `terraform/`, `monitoring/`, `scripts/`, `.github/workflows/`
 - [x] Feature-branch + PR workflow convention established (`docs/task-tracker` branch pushed; PR pending merge)
-- [ ] Install tools: Docker, Terraform, kubectl, kind, Trivy, hadolint, shellcheck
-- [ ] Create AWS S3 bucket (Terraform state) + DynamoDB table (state locking)
-- [ ] Configure GHCR as image registry (uses `GITHUB_TOKEN`, no extra secrets)
+- [x] Install tools: Docker, Terraform, kubectl, kind, Trivy, hadolint, shellcheck — AWS CLI + Terraform installed; rest used in CI / Step 4+
+- [x] Create AWS S3 bucket (Terraform state) + DynamoDB table (state locking) — `ship-fast-tfstate-633749086276` + `ship-fast-tf-locks`
+- [x] Configure GHCR as image registry (uses `GITHUB_TOKEN`, no extra secrets)
 
 ## Step 1 — Application & Containerization
 ### 1.1 Web service (FastAPI) — PDF items 1 & 2
@@ -69,10 +69,10 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] IAM instance profile: minimum permissions (ECR pull / CloudWatch Logs write), no static keys — + SSM core
 - [x] user-data/bootstrap: install Docker, run app container — `templates/user-data.sh.tpl`
 - [x] Container logs → CloudWatch Logs with retention period (e.g. 30d) — awslogs driver + log group
-- [ ] Evidence: clean `terraform plan` output (screenshot/log) — needs AWS CLI + Terraform installed + apply
-- [ ] Evidence: successful `terraform apply` (screenshot/log)
-- [ ] `terraform destroy` after testing
-- [ ] Documented proof of destroy
+- [x] Evidence: clean `terraform plan` output (screenshot/log) — `docs/evidence/terraform-staging-plan.txt` (7 to add)
+- [x] Evidence: successful `terraform apply` (screenshot/log) — apply + replace; health `{"status":"healthy"}` on `http://13.250.53.136:8080/health`; `docs/evidence/terraform-staging-apply.txt`
+- [x] `terraform destroy` after testing — Destroy complete! Resources: 7 destroyed
+- [x] Documented proof of destroy — `docs/evidence/terraform-staging-destroy.txt`
 
 ## Step 4 — Kubernetes (kind cluster)
 ### 4.1 Manifests (`k8s/`)
@@ -178,3 +178,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 2.2 deploy workflow: multi-arch → GHCR (SHA+semver) → SSH deploy + smoke + rollback |
 | Dec 9 | Step 2.2 verified live: CI (Deploy) on main succeeded (build+push GHCR, deploy EC2, smoke) |
 | Dec 9 | Step 3 Terraform code scaffolded (bootstrap state, EC2/IAM/SG/CW, staging+production tfvars) — plan/apply pending local AWS CLI + Terraform install |
+| Dec 9 | Step 3 apply: staging EC2 healthy after IMDS-wait user-data fix; destroy evidence saved (`docs/evidence/terraform-staging-*.txt`) — Step 3 complete |

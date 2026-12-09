@@ -65,14 +65,22 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [aws_security_group.app.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2.name
   key_name               = var.key_name
+  user_data_replace_on_change = true
+
+  # Hop limit 2 so containers/awslogs can reach IMDSv2 if needed.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
 
   user_data = templatefile("${path.module}/templates/user-data.sh.tpl", {
-    app_image          = var.app_image
-    app_port           = var.app_port
-    app_version        = var.app_version
-    environment        = var.environment
-    aws_region         = var.aws_region
-    log_group          = aws_cloudwatch_log_group.app.name
+    app_image   = var.app_image
+    app_port    = var.app_port
+    app_version = var.app_version
+    environment = var.environment
+    aws_region  = var.aws_region
+    log_group   = aws_cloudwatch_log_group.app.name
   })
 
   root_block_device {
