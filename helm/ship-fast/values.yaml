@@ -1,0 +1,64 @@
+# Default values — override with values-staging.yaml / values-production.yaml
+nameOverride: ""
+fullnameOverride: ""
+
+namespace: ship-fast
+createNamespace: true
+
+image:
+  repository: ghcr.io/sorkerlimon/ship-fast
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+service:
+  type: ClusterIP
+  port: 8080
+
+config:
+  PORT: "8080"
+  LOG_LEVEL: "INFO"
+  ENVIRONMENT: "helm"
+  APP_VERSION: "0.1.0"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  liveness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  readiness:
+    initialDelaySeconds: 2
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Create Secret out-of-band (never commit real values). Optional ref name:
+existingSecret: ship-fast-secrets

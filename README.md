@@ -204,14 +204,24 @@ EKS + ALB + managed nodes would jump to tens of dollars/month — intentionally 
 
 ---
 
+## Bonus extras
+
+| Bonus | Location |
+|---|---|
+| Helm chart (`values-staging` / `values-production`) | [`helm/ship-fast/`](helm/ship-fast/) |
+| Health script Slack/Discord webhook | `HEALTH_WEBHOOK_URL` / `--webhook` on `scripts/system_health.sh` |
+| Cosign keyless sign + Syft SPDX SBOM | `.github/workflows/ci-deploy.yml` (after GHCR push) |
+| Ansible harden + health timer | [`ansible/`](ansible/) |
+| kube-prometheus-stack values | [`monitoring/k8s/`](monitoring/k8s/) |
+| OpenTelemetry Collector + Tempo | `docker-compose.tracing.yml` + [`monitoring/otel/`](monitoring/otel/) |
+
 ## What I would improve with more time
 
 - Wire deploy to **SSM Session Manager** (no inbound SSH) and tighten SGs to least privilege by default
-- **Cosign** signing + SBOM attach in CI; verify on the host before `docker run`
-- Promote the kind manifests to a **Helm chart** (`values-staging` / `values-production`) and optionally **kube-prometheus-stack**
-- OpenTelemetry traces → Tempo; health script optional Slack webhook (bonus)
+- Verify Cosign signatures on the EC2 host before `docker run`
+- Instrument the FastAPI app with OTLP exporters (stack is ready via `docker-compose.tracing.yml`)
 - Replace public-subnet demo SG with private subnet + ALB / bastion pattern
-- Ansible (or cloud-init modules) for host hardening + health-script install
+- Promote kube-prometheus-stack from values/docs to a full kind demo with dashboards
 
 ---
 
@@ -366,6 +376,8 @@ Full alert table and Alloy label choices: [`monitoring/README.md`](monitoring/RE
 | 2 | Critical ceiling (`[CRITICAL]`: disk≥95, cpu≥98, mem≥95) |
 
 Defaults: disk **80%**, CPU **90%**, mem **85%**. Cron/systemd every 5 minutes under `scripts/cron/` and `scripts/systemd/`. `shellcheck` clean; keep `*.sh` as LF (`.gitattributes`).
+
+Optional Slack/Discord notify on warning/critical: set `HEALTH_WEBHOOK_URL` (or `SLACK_WEBHOOK_URL`) or pass `--webhook URL` — URL stays in env, never in git.
 
 ---
 

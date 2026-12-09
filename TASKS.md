@@ -157,12 +157,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 
 ## Bonus (optional — only if time remains)
 - [x] Alertmanager → Slack/Discord routing — Slack via `SLACK_WEBHOOK_URL` + Alertmanager receivers
-- [ ] Monitoring stack on K8s (kube-prometheus-stack Helm)
-- [ ] OpenTelemetry tracing + Tempo
-- [ ] Helm chart (values-staging / values-production)
-- [ ] Health script → Slack/Discord webhook (env var URL)
-- [ ] Cosign image signing + SBOM in pipeline
-- [ ] Ansible: server hardening + deploy health script
+- [x] Monitoring stack on K8s (kube-prometheus-stack Helm) — `monitoring/k8s/kube-prometheus-values.yaml` + README
+- [x] OpenTelemetry tracing + Tempo — `docker-compose.tracing.yml` + `monitoring/otel/`
+- [x] Helm chart (values-staging / values-production) — `helm/ship-fast/`
+- [x] Health script → Slack/Discord webhook (env var URL) — `HEALTH_WEBHOOK_URL` / `--webhook`
+- [x] Cosign image signing + SBOM in pipeline — Syft SPDX + keyless Cosign attest/sign on deploy workflow
+- [x] Ansible: server hardening + deploy health script — `ansible/playbook.yml`
 
 ---
 
@@ -188,3 +188,4 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 5.5 evidence: Grafana dashboard screenshots + error-spike walkthrough in README (PDF item 6) |
 | Dec 9 | Step 6: `scripts/system_health.sh` (metrics, thresholds, JSON, rotation, exit 0/1/2) + cron/systemd every 5m; shellcheck clean |
 | Dec 9 | Step 7: README polished — prerequisites, architecture mermaid, design/security/cost/rollback, AI note, image size |
+| Dec 9 | Bonus: Helm chart, health webhook, Cosign+SBOM, Ansible harden, kube-prometheus values, OTel/Tempo compose |

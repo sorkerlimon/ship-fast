@@ -33,6 +33,7 @@ node_modules/
 *.key
 secrets/
 k8s/secret.yaml
+ansible/inventory.ini
 
 # OS / editor
 .DS_Store

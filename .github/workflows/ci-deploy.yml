@@ -17,6 +17,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write # keyless Cosign (Sigstore)
 
 concurrency:
   group: deploy-main
@@ -70,6 +71,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build & push multi-arch image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -86,6 +88,39 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3.7.0
+
+      - name: Install Syft (SBOM)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
+            | sh -s -- -b /usr/local/bin v1.18.1
+
+      - name: Generate SBOM (SPDX), attest, and keyless-sign image
+        env:
+          IMAGE_SHA: ${{ steps.meta.outputs.image_sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          # Prefer digest reference when available (multi-arch index).
+          if [ -n "${DIGEST}" ]; then
+            REPO="${IMAGE_SHA%%:*}"
+            REF="${REPO}@${DIGEST}"
+          else
+            REF="${IMAGE_SHA}"
+          fi
+          echo "SBOM + Cosign for ${REF}"
+          syft "${REF}" -o spdx-json=ship-fast.sbom.spdx.json
+          cosign attest --yes --predicate ship-fast.sbom.spdx.json --type spdxjson "${REF}"
+          cosign sign --yes "${REF}"
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ship-fast-sbom-spdx
+          path: ship-fast.sbom.spdx.json
+          if-no-files-found: error
 
   deploy:
     name: Deploy to EC2 (SSH) + smoke + rollback

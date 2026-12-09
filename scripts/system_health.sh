@@ -20,6 +20,8 @@ CRITICAL_CPU=98
 CRITICAL_MEM=95
 LOG_FILE="${HEALTH_LOG_FILE:-health_log.txt}"
 LOG_MAX_BYTES="${HEALTH_LOG_MAX_BYTES:-1048576}" # 1 MiB
+# Optional Slack/Discord incoming webhook (env preferred; never commit the URL).
+WEBHOOK_URL="${HEALTH_WEBHOOK_URL:-${SLACK_WEBHOOK_URL:-}}"
 JSON_MODE=0
 DISK_THRESH="${DEFAULT_DISK}"
 CPU_THRESH="${DEFAULT_CPU}"
@@ -37,10 +39,12 @@ Options:
   --mem N        Memory usage warning threshold percent (default: ${DEFAULT_MEM})
   --json         Print JSON instead of human-readable text
   --log-file P   Log file path (default: ${LOG_FILE} or \$HEALTH_LOG_FILE)
+  --webhook URL  Slack/Discord webhook (or \$HEALTH_WEBHOOK_URL / \$SLACK_WEBHOOK_URL)
   -h, --help     Show this help
 
 Exit codes: 0 healthy | 1 warning | 2 critical
 Critical ceilings (fixed): disk>=${CRITICAL_DISK} cpu>=${CRITICAL_CPU} mem>=${CRITICAL_MEM}
+Webhook posts only on warning/critical when a URL is set.
 EOF
 }
 
@@ -86,6 +90,11 @@ while [[ $# -gt 0 ]]; do
     --log-file)
       [[ $# -ge 2 ]] || { echo "error: --log-file needs a path" >&2; exit 2; }
       LOG_FILE="$2"
+      shift 2
+      ;;
+    --webhook)
+      [[ $# -ge 2 ]] || { echo "error: --webhook needs a URL" >&2; exit 2; }
+      WEBHOOK_URL="$2"
       shift 2
       ;;
     -h | --help)
@@ -300,5 +309,26 @@ esac
   fi
   printf '\n'
 } >>"${LOG_FILE}"
+
+notify_webhook() {
+  # Slack and Discord both accept {"text":"..."}. No-op without curl/URL.
+  [[ -n "${WEBHOOK_URL}" ]] || return 0
+  ((exit_code > 0)) || return 0
+  command -v curl >/dev/null 2>&1 || {
+    echo "warning: curl missing; skipping webhook notify" >&2
+    return 0
+  }
+  local msg payload
+  msg="ship-fast health ${status_word}: cpu=${cpu_pct}% mem=${mem_pct}% max_disk=${max_disk}% load1=${load1}"
+  if ((${#warnings[@]} + ${#criticals[@]} > 0)); then
+    msg+=" | ${warnings[*]-} ${criticals[*]-}"
+  fi
+  payload=$(printf '{"text":"%s"}' "$(json_escape "${msg}")")
+  curl -sS -m 10 -X POST -H 'Content-Type: application/json' \
+    --data "${payload}" "${WEBHOOK_URL}" >/dev/null || \
+    echo "warning: webhook notify failed" >&2
+}
+
+notify_webhook
 
 exit "${exit_code}"

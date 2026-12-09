@@ -1,0 +1,34 @@
+# Bonus: OpenTelemetry Collector + Grafana Tempo
+# Usage (after app + monitoring are up):
+#   docker compose -f docker-compose.tracing.yml up -d
+# Point an instrumented app at http://otel-collector:4318 (OTLP/HTTP).
+# Tempo UI API: http://localhost:3200 (query via Grafana Tempo datasource if added).
+
+networks:
+  ship-fast-monitoring:
+    external: true
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./monitoring/otel/otel-collector-config.yml:/etc/otelcol/config.yaml:ro
+    networks:
+      - ship-fast-monitoring
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./monitoring/otel/tempo-config.yml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"
+    networks:
+      - ship-fast-monitoring
+    restart: unless-stopped
+
+volumes:
+  tempo-data:
