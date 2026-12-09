@@ -18,6 +18,8 @@ htmlcov/
 crash.log
 *.tfvars
 !*.tfvars.example
+backend.hcl
+!backend.hcl.example
 
 # Node (if used later)
 node_modules/

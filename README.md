@@ -124,3 +124,49 @@ export GHCR_TOKEN=<github_pat_or_actions_token>
 sudo -E ./scripts/remote-deploy.sh
 curl http://<EC2_HOST>:8080/health
 ```
+
+## Infrastructure as Code — Terraform (Step 3)
+
+Provisions Ubuntu EC2 (default VPC), security group (22 + 8080), IAM instance
+profile (CloudWatch Logs + ECR pull + SSM), CloudWatch log group (30d retention),
+and user-data that installs Docker and runs the GHCR image with the **awslogs** driver.
+
+### Prerequisites
+
+1. Install **AWS CLI v2** and **Terraform >= 1.5**
+2. `aws configure` (or env credentials) for your Free Tier account / region `ap-southeast-1`
+3. An EC2 **key pair** already created in that region
+4. Make the GHCR package **public** (or change `app_image` / add a pull token) so user-data can `docker pull`
+
+### 1) Bootstrap remote state (once)
+
+```bash
+cd terraform/bootstrap
+# edit state_bucket_name to something globally unique
+terraform init
+terraform apply -var="aws_region=ap-southeast-1" -var="state_bucket_name=ship-fast-tfstate-<YOUR_UNIQUE_SUFFIX>"
+```
+
+Copy the printed `backend_hcl_example` into `terraform/backend.hcl` (gitignored).
+
+### 2) Plan / apply (staging)
+
+```bash
+cd terraform
+cp envs/staging.tfvars.example envs/staging.tfvars
+# set key_name = "your-aws-key-pair-name"
+terraform init -backend-config=backend.hcl
+terraform plan  -var-file=envs/staging.tfvars -out=tfplan
+terraform apply tfplan
+```
+
+Production uses the same code with `envs/production.tfvars` and a different state key
+(`ship-fast/production/terraform.tfstate` in `backend.hcl`).
+
+### 3) Destroy after testing
+
+```bash
+terraform destroy -var-file=envs/staging.tfvars
+```
+
+Save `plan` / `apply` / `destroy` logs or screenshots as assessment evidence.

@@ -59,17 +59,17 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Smoke test against `/health` — on-box + runner → `EC2_HOST:8080`
 - [x] Auto-rollback to previous image tag on failure — state file `/var/lib/ship-fast/current_image`
 - [x] Document required secrets & variables in README
-- [ ] Save evidence: successful workflow run log/screenshot — after first green deploy on `main`
+- [x] Save evidence: successful workflow run log/screenshot — CI (Deploy) #1 on `main` green: GHCR push + EC2 SSH deploy + smoke (2026-12-09)
 
 ## Step 3 — Infrastructure as Code (Terraform)
-- [ ] S3 remote backend + DynamoDB locking
-- [ ] Variables for staging AND production (tfvars per env)
-- [ ] EC2 instance in VPC (default VPC acceptable)
-- [ ] Security group: only required ports (SSH + app port)
-- [ ] IAM instance profile: minimum permissions (ECR pull / CloudWatch Logs write), no static keys
-- [ ] user-data/bootstrap: install Docker, run app container
-- [ ] Container logs → CloudWatch Logs with retention period (e.g. 30d)
-- [ ] Evidence: clean `terraform plan` output (screenshot/log)
+- [x] S3 remote backend + DynamoDB locking — `terraform/bootstrap` + `backend "s3" {}` + `backend.hcl.example`
+- [x] Variables for staging AND production (tfvars per env) — `envs/*.tfvars.example`
+- [x] EC2 instance in VPC (default VPC acceptable) — `aws_instance.app` + default VPC data sources
+- [x] Security group: only required ports (SSH + app port) — 22 + 8080 only
+- [x] IAM instance profile: minimum permissions (ECR pull / CloudWatch Logs write), no static keys — + SSM core
+- [x] user-data/bootstrap: install Docker, run app container — `templates/user-data.sh.tpl`
+- [x] Container logs → CloudWatch Logs with retention period (e.g. 30d) — awslogs driver + log group
+- [ ] Evidence: clean `terraform plan` output (screenshot/log) — needs AWS CLI + Terraform installed + apply
 - [ ] Evidence: successful `terraform apply` (screenshot/log)
 - [ ] `terraform destroy` after testing
 - [ ] Documented proof of destroy
@@ -176,3 +176,5 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 1.4 docker-compose.yml complete: port 8080, healthcheck, restart unless-stopped, CPU/mem limits; endpoints verified via `docker compose up` |
 | Dec 9 | Step 2.1 PR CI workflow: ruff + pytest/coverage + hadolint + shellcheck + Trivy fail-on-CRITICAL |
 | Dec 9 | Step 2.2 deploy workflow: multi-arch → GHCR (SHA+semver) → SSH deploy + smoke + rollback |
+| Dec 9 | Step 2.2 verified live: CI (Deploy) on main succeeded (build+push GHCR, deploy EC2, smoke) |
+| Dec 9 | Step 3 Terraform code scaffolded (bootstrap state, EC2/IAM/SG/CW, staging+production tfvars) — plan/apply pending local AWS CLI + Terraform install |
