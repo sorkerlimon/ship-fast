@@ -125,35 +125,35 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 - [x] Error-spike walkthrough: "how to find the cause" narrative — root `README.md` Observability section
 
 ## Step 6 — Linux Health Script (`scripts/system_health.sh`)
-- [ ] Collect: CPU, memory, disk (all mounts), load average, top 5 procs by memory
-- [ ] Timestamped append to `health_log.txt`
-- [ ] `--json` output option
-- [ ] Configurable thresholds: `--disk 80 --cpu 90 --mem 85` (sensible defaults)
-- [ ] `[WARNING]` messages when threshold exceeded
-- [ ] Exit codes: 0 healthy, 1 warning, 2 critical
-- [ ] Basic log rotation
-- [ ] `set -euo pipefail`
-- [ ] shellcheck: zero warnings
-- [ ] `--help` option
-- [ ] Cron entry or systemd service+timer (every 5 min)
+- [x] Collect: CPU, memory, disk (all mounts), load average, top 5 procs by memory
+- [x] Timestamped append to `health_log.txt`
+- [x] `--json` output option
+- [x] Configurable thresholds: `--disk 80 --cpu 90 --mem 85` (sensible defaults)
+- [x] `[WARNING]` messages when threshold exceeded
+- [x] Exit codes: 0 healthy, 1 warning, 2 critical
+- [x] Basic log rotation
+- [x] `set -euo pipefail`
+- [x] shellcheck: zero warnings
+- [x] `--help` option
+- [x] Cron entry or systemd service+timer (every 5 min) — `scripts/cron/` + `scripts/systemd/`
 
 ## Step 7 — README.md (write as you go!)
-- [ ] Prerequisites + step-by-step local run (docker compose up, Grafana access)
-- [ ] Instructions: tests, health script, Terraform, Kubernetes
-- [ ] Architecture diagram: Commit → CI → Registry → EC2; K8s flow; observability flow
-- [ ] Design Decisions section (distroless vs Alpine, EC2 vs ECS vs EKS, tagging, secrets, Loki labels)
-- [ ] Deployment & Rollback Strategy section
-- [ ] Security Considerations section (secrets, image scanning, IAM, network)
-- [ ] Monthly AWS cost estimate
-- [ ] "What I would improve with more time"
-- [ ] AI-tools usage note
-- [ ] Image size stated (Step 1 requirement)
+- [x] Prerequisites + step-by-step local run (docker compose up, Grafana access)
+- [x] Instructions: tests, health script, Terraform, Kubernetes
+- [x] Architecture diagram: Commit → CI → Registry → EC2; K8s flow; observability flow
+- [x] Design Decisions section (distroless vs Alpine, EC2 vs ECS vs EKS, tagging, secrets, Loki labels)
+- [x] Deployment & Rollback Strategy section
+- [x] Security Considerations section (secrets, image scanning, IAM, network)
+- [x] Monthly AWS cost estimate
+- [x] "What I would improve with more time"
+- [x] AI-tools usage note
+- [x] Image size stated (Step 1 requirement)
 
 ## Git Practices (graded throughout)
-- [ ] Atomic commits with clear messages
-- [ ] Feature branches per step
-- [ ] PRs with CI running green before merge
-- [ ] `latest` tag never sole tag
+- [x] Atomic commits with clear messages — conventional `feat`/`fix`/`ci` per step
+- [x] Feature branches per step — `feat/app`, `feat/ci-deploy`, `feat/step-3-terraform`, `feat/step-4-k8s`, `feat/step-5-monitoring`, `feat/step-6-health-script`
+- [x] PRs with CI running green before merge — PR CI must be green; **also manually re-check** smoke/tests for the change before merge (do not merge on CI alone)
+- [x] `latest` tag never sole tag — deploy tags `sha-<7>` + semver only
 
 ## Bonus (optional — only if time remains)
 - [x] Alertmanager → Slack/Discord routing — Slack via `SLACK_WEBHOOK_URL` + Alertmanager receivers
@@ -186,3 +186,5 @@ Legend: `[ ]` todo · `[x]` done · `[~]` in progress · `[-]` skipped/N/A
 | Dec 9 | Step 5.3 Grafana file provisioning: Prometheus+Loki datasources; app/host/containers dashboards (app includes Loki logs) |
 | Dec 9 | Step 5.4 alerts + Alertmanager→Slack: ShipFastDown fired after pause; WatchdogTest + webhook direct `ok` |
 | Dec 9 | Step 5.5 evidence: Grafana dashboard screenshots + error-spike walkthrough in README (PDF item 6) |
+| Dec 9 | Step 6: `scripts/system_health.sh` (metrics, thresholds, JSON, rotation, exit 0/1/2) + cron/systemd every 5m; shellcheck clean |
+| Dec 9 | Step 7: README polished — prerequisites, architecture mermaid, design/security/cost/rollback, AI note, image size |

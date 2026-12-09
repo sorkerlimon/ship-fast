@@ -1,0 +1,8 @@
+# Install (as root): copy script, then:
+#   sudo cp scripts/system_health.sh /usr/local/bin/system_health.sh
+#   sudo chmod 755 /usr/local/bin/system_health.sh
+#   sudo mkdir -p /var/log/ship-fast
+#   sudo cp scripts/cron/system_health.cron.example /etc/cron.d/ship-fast-health
+#
+# Every 5 minutes — append to /var/log/ship-fast/health_log.txt
+*/5 * * * * root /usr/local/bin/system_health.sh --log-file /var/log/ship-fast/health_log.txt >/dev/null 2>&1
